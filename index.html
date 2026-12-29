@@ -2,364 +2,357 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nova — космическая собака</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova — Космический щенок</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>NOVA</h1>
-  <p class="hint">Выберите поведение или включите авторежим</p>
+  <main class="cosmos-stage">
+    <!-- Холст для звёздного неба, туманностей, луны и частиц действий -->
+    <canvas id="cosmos-canvas" aria-hidden="true"></canvas>
 
-  <!-- Состояния собаки -->
-  <input class="state" type="radio" name="mode" id="idle" checked>
-  <input class="state" type="radio" name="mode" id="cough">
-  <input class="state" type="radio" name="mode" id="walk">
-  <input class="state" type="radio" name="mode" id="run">
-  <input class="state" type="radio" name="mode" id="sit">
-  <input class="state" type="radio" name="mode" id="sleep">
-  <input class="state" type="radio" name="mode" id="jump">
-  <input class="state" type="radio" name="mode" id="flip">
-  <input class="state" type="radio" name="mode" id="bark">
-  <input class="state" type="radio" name="mode" id="sniff">
-  <input class="state" type="radio" name="mode" id="shake">
-  <input class="state" type="radio" name="mode" id="love">
-  <input class="state" type="radio" name="mode" id="eat">
-  <input class="state" type="radio" name="mode" id="dig">
-  <input class="state" type="radio" name="mode" id="howl">
+    <!-- Контейнер щенка Nova -->
+    <div id="nova-wrapper" class="nova-wrapper state-wag">
+      <svg id="nova-svg" viewBox="0 0 640 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Светящийся космический щенок Nova">
+        <defs>
+          <!-- Свечение ауры -->
+          <filter id="cosmic-glow" x="-35%" y="-35%" width="170%" height="170%">
+            <feGaussianBlur stdDeviation="8" result="blur"/>
+            <feColorMatrix type="matrix" values="
+              0 0 0 0 0.35
+              0 0 0 0 0.85
+              0 0 0 0 1
+              0 0 0 0.75 0" in="blur" result="coloredBlur"/>
+            <feMerge>
+              <feMergeNode in="coloredBlur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
 
-  <!-- Авторежим -->
-  <input class="state" type="checkbox" id="auto">
+          <filter id="soft-blur" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="12"/>
+          </filter>
 
-  <div class="scene">
-    <svg viewBox="0 0 480 290" role="img"
-         aria-label="Светящаяся космическая собака Nova">
-      <defs>
-        <linearGradient id="fur" gradientUnits="userSpaceOnUse"
-                        x1="100" y1="70" x2="330" y2="240">
-          <stop stop-color="#ff8df4"/>
-          <stop offset=".5" stop-color="#7a5cff"/>
-          <stop offset="1" stop-color="#35d6ff"/>
-        </linearGradient>
+          <filter id="star-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="b"/>
+            <feMerge>
+              <feMergeNode in="b"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
 
-        <path id="s"
-              d="M0-10L3-3 10 0 3 3 0 10-3 3-10 0-3-3Z"/>
-      </defs>
+          <!-- Градиенты шерсти Nova (глубокий космос + биолюминесценция) -->
+          <linearGradient id="fur-body" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#3f52b5"/>
+            <stop offset="38%" stop-color="#1e2761"/>
+            <stop offset="78%" stop-color="#12163b"/>
+            <stop offset="100%" stop-color="#0b0e29"/>
+          </linearGradient>
 
-      <!-- Звёздное небо -->
-      <g class="sky" fill="#fff">
-        <circle cx="30" cy="40" r="1.5"/>
-        <circle cx="90" cy="20" r="2"/>
-        <circle cx="160" cy="50" r="1"/>
-        <circle cx="215" cy="18" r="1.6"/>
-        <circle cx="350" cy="30" r="2"/>
-        <circle cx="430" cy="60" r="1.4"/>
-        <circle cx="455" cy="170" r="2"/>
-        <circle cx="40" cy="130" r="1.5"/>
-        <circle cx="395" cy="205" r="1.2"/>
-        <circle cx="60" cy="205" r="1.8"/>
-      </g>
+          <linearGradient id="fur-far" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#222b66"/>
+            <stop offset="65%" stop-color="#111538"/>
+            <stop offset="100%" stop-color="#080a20"/>
+          </linearGradient>
 
-      <!-- Луна для воя -->
-      <g class="moon">
-        <circle cx="410" cy="62" r="36" fill="#ffe66d" opacity=".08"/>
-        <circle cx="410" cy="62" r="23" fill="#fff3b0"/>
-        <circle cx="402" cy="54" r="5" fill="#d8c987" opacity=".45"/>
-        <circle cx="419" cy="69" r="4" fill="#d8c987" opacity=".35"/>
-        <circle cx="414" cy="48" r="3" fill="#d8c987" opacity=".3"/>
-      </g>
+          <radialGradient id="fur-chest-glow" cx="55%" cy="40%" r="65%">
+            <stop offset="0%" stop-color="#bdf7ff"/>
+            <stop offset="35%" stop-color="#58d7ff"/>
+            <stop offset="70%" stop-color="#7c4dff" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#1c2359" stop-opacity="0"/>
+          </radialGradient>
 
-      <path class="ground" d="M0 250H480"
-            stroke="#7df9ff" stroke-width="2"
-            stroke-dasharray="40 20" opacity=".6"/>
+          <linearGradient id="fur-head" x1="25%" y1="0%" x2="75%" y2="100%">
+            <stop offset="0%" stop-color="#4e67d6"/>
+            <stop offset="45%" stop-color="#242e73"/>
+            <stop offset="100%" stop-color="#11163d"/>
+          </linearGradient>
 
-      <ellipse class="shadow" cx="200" cy="250"
-               rx="105" ry="8" fill="#7df9ff" opacity=".3"/>
+          <linearGradient id="fur-muzzle" x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stop-color="#84e8ff"/>
+            <stop offset="45%" stop-color="#4582d6"/>
+            <stop offset="100%" stop-color="#233275"/>
+          </linearGradient>
 
-      <g class="dog">
-        <g class="pose">
+          <linearGradient id="fur-tail" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#151b47"/>
+            <stop offset="45%" stop-color="#3c55bd"/>
+            <stop offset="78%" stop-color="#6ae4ff"/>
+            <stop offset="100%" stop-color="#e3fbff"/>
+          </linearGradient>
 
-          <!-- Дальняя задняя лапа -->
-          <path class="leg back b"
-                d="M150 165V237h12"
-                fill="none" stroke="#4e37b8" stroke-width="19"
-                stroke-linecap="round" stroke-linejoin="round"/>
+          <linearGradient id="ear-inner" x1="30%" y1="0%" x2="70%" y2="100%">
+            <stop offset="0%" stop-color="#ff9cf0"/>
+            <stop offset="50%" stop-color="#9e5cff"/>
+            <stop offset="100%" stop-color="#282b6e"/>
+          </linearGradient>
 
-          <g class="torso">
+          <linearGradient id="paw-glow" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#28357d"/>
+            <stop offset="60%" stop-color="#58d5ff"/>
+            <stop offset="100%" stop-color="#d4faff"/>
+          </linearGradient>
+
+          <!-- Глаза с глубиной туманности -->
+          <radialGradient id="eye-iris" cx="45%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#8cf8ff"/>
+            <stop offset="35%" stop-color="#299eff"/>
+            <stop offset="72%" stop-color="#3c268a"/>
+            <stop offset="100%" stop-color="#0b0824"/>
+          </radialGradient>
+
+          <radialGradient id="nose-grad" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#6b7ab8"/>
+            <stop offset="35%" stop-color="#191b36"/>
+            <stop offset="100%" stop-color="#070814"/>
+          </radialGradient>
+
+          <radialGradient id="ground-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#4be3ff" stop-opacity="0.45"/>
+            <stop offset="55%" stop-color="#7c4dff" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#06081a" stop-opacity="0"/>
+          </radialGradient>
+
+          <linearGradient id="bone-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="45%" stop-color="#9ff5ff"/>
+            <stop offset="100%" stop-color="#7d6bff"/>
+          </linearGradient>
+
+          <radialGradient id="blush-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff7ae5" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#ff7ae5" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Светящееся отражение / тень на космической поверхности -->
+        <ellipse id="ground-shadow" cx="295" cy="434" rx="145" ry="26" fill="url(#ground-glow)"/>
+
+        <!-- Космическая кость (появляется только в действии "грызет кость") -->
+        <g id="cosmic-bone" opacity="0">
+          <g transform="translate(362, 412) rotate(-10)" filter="url(#cosmic-glow)">
+            <circle cx="-26" cy="-7" r="9" fill="url(#bone-grad)"/>
+            <circle cx="-27" cy="7" r="9" fill="url(#bone-grad)"/>
+            <circle cx="26" cy="-7" r="9" fill="url(#bone-grad)"/>
+            <circle cx="27" cy="7" r="9" fill="url(#bone-grad)"/>
+            <rect x="-25" y="-6.5" width="50" height="13" rx="6" fill="url(#bone-grad)"/>
+            <path d="M-16,-2 L16,-2" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          </g>
+        </g>
+
+        <!-- Вся поза Nova -->
+        <g id="nova-rig" class="posture-root">
+          <g class="anim-root">
+
+            <!-- Хвост (за телом) -->
+            <g id="tail-posture" class="posture-tail">
+              <g class="anim-tail">
+                <path d="M214,316 C172,308 134,274 128,225 C124,195 144,168 168,162 C178,184 188,196 176,222 C192,208 202,216 196,246 C209,240 218,255 210,278 C222,282 225,298 220,315 Z"
+                      fill="url(#fur-tail)" filter="url(#cosmic-glow)"/>
+                <!-- Пушистые блики и звёздочка на кончике хвоста -->
+                <path d="M139,224 C138,198 152,179 167,172 C173,190 165,205 156,220"
+                      fill="none" stroke="#d9fcff" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+                <circle cx="158" cy="182" r="2.2" fill="#ffffff" filter="url(#star-glow)"/>
+              </g>
+            </g>
+
+            <!-- Дальняя задняя лапа -->
+            <g id="back-leg-far-posture" class="posture-back-leg-far">
+              <g class="anim-back-leg-far">
+                <path d="M226,322 C210,342 206,374 214,398 L210,420 C209,426 216,429 227,428 C236,427 240,421 236,412 L238,382 C248,364 252,342 246,324 Z"
+                      fill="url(#fur-far)"/>
+                <ellipse cx="223" cy="423" rx="13" ry="6.5" fill="#2c4e99" opacity="0.7"/>
+              </g>
+            </g>
 
             <!-- Дальняя передняя лапа -->
-            <path class="leg front a"
-                  d="M222 165V237h12"
-                  fill="none" stroke="#4e37b8" stroke-width="18"
-                  stroke-linecap="round" stroke-linejoin="round"/>
+            <g id="front-leg-far-posture" class="posture-front-leg-far">
+              <g class="anim-front-leg-far">
+                <path d="M332,324 C346,348 352,380 350,412 C349,421 356,426 367,425 C376,424 380,418 375,409 L368,376 C370,350 364,328 352,316 Z"
+                      fill="url(#fur-far)"/>
+                <ellipse cx="364" cy="420" rx="12" ry="6" fill="#3a6bc4" opacity="0.8"/>
+              </g>
+            </g>
 
-            <!-- Хвост: базовой анимации здесь нет -->
-            <path class="tail"
-                  d="M117 147Q75 135 77 88"
-                  fill="none" stroke="#ff8df4" stroke-width="16"
-                  stroke-linecap="round"/>
+            <!-- Туловище и светящаяся грудка -->
+            <g id="torso-posture" class="posture-torso">
+              <g class="anim-torso">
+                <!-- Основной силуэт спины и живота -->
+                <path d="M210,312 C208,274 238,252 284,254 C326,256 358,278 362,316 C365,346 340,368 296,368 C252,368 212,350 210,312 Z"
+                      fill="url(#fur-body)"/>
+                <!-- Верхнее лунное/космическое контурное свечение спины -->
+                <path d="M218,286 C238,258 278,253 316,260"
+                      fill="none" stroke="#76e8ff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
 
-            <g class="body">
-              <path d="M105 157C105 112 165 122 205 118
-                       Q230 90 258 92L280 137
-                       Q270 194 220 192Q180 184 145 194
-                       Q105 194 105 157Z"
-                    fill="url(#fur)"/>
+                <!-- Пушистая светящаяся грудка -->
+                <path d="M308,266 C334,262 364,282 368,312 C372,336 355,356 334,358 C320,348 312,334 306,316 C300,296 300,278 308,266 Z"
+                      fill="url(#fur-chest-glow)" filter="url(#cosmic-glow)"/>
+                <!-- Пряди шерсти на груди -->
+                <path d="M322,282 C332,300 328,320 318,334 M340,276 C354,296 350,322 338,342 M354,290 C364,308 360,328 349,344"
+                      fill="none" stroke="#d8fcff" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
 
-              <path d="M135 150 160 138 185 158 212 145 230 165"
-                    fill="none" stroke="#fff" opacity=".45"/>
+                <!-- Созвездие на боку Nova -->
+                <g opacity="0.88" filter="url(#star-glow)">
+                  <polyline points="244,298 264,286 282,302 272,324 252,318 244,298"
+                            fill="none" stroke="#6ce8ff" stroke-width="1.1" stroke-opacity="0.65"/>
+                  <circle cx="244" cy="298" r="2.2" fill="#ffffff"/>
+                  <circle cx="264" cy="286" r="2.7" fill="#9df7ff"/>
+                  <circle cx="282" cy="302" r="2" fill="#ffffff"/>
+                  <circle cx="272" cy="324" r="2.4" fill="#d3a6ff"/>
+                  <circle cx="252" cy="318" r="1.8" fill="#ffffff"/>
+                </g>
+              </g>
+            </g>
 
-              <g class="spark" fill="#fff">
-                <circle cx="135" cy="150" r="3"/>
-                <circle cx="160" cy="138" r="2"/>
-                <circle cx="185" cy="158" r="3.5"/>
-                <circle cx="212" cy="145" r="2"/>
-                <circle cx="230" cy="165" r="3"/>
+            <!-- Ближняя задняя лапа (используется и для чесания уха!) -->
+            <g id="back-leg-near-posture" class="posture-back-leg-near">
+              <g class="anim-back-leg-near">
+                <!-- Бедро + голень + лапка -->
+                <path d="M236,314 C222,332 222,360 236,378 L234,414 C232,424 240,432 254,432 C266,432 272,424 266,412 L262,380 C276,364 280,336 268,314 Z"
+                      fill="url(#fur-body)"/>
+                <!-- Светящийся носочек / лапка -->
+                <path d="M235,404 C244,398 256,398 263,406 L267,416 C270,425 264,432 252,432 C240,432 232,425 234,414 Z"
+                      fill="url(#paw-glow)"/>
+                <path d="M242,428 L242,421 M252,430 L252,422 M261,428 L260,421"
+                      stroke="#182359" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
               </g>
             </g>
 
             <!-- Ближняя передняя лапа -->
-            <path class="leg front b"
-                  d="M242 165V237h12"
-                  fill="none" stroke="url(#fur)" stroke-width="20"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-
-            <g class="head">
-              <!-- Нижняя челюсть -->
-              <g class="jaw">
-                <path d="M288 120H324Q324 136 303 135Z"
-                      fill="#5a3fd0"/>
-                <path d="M302 124h17q2 18-7 18t-10-18"
-                      fill="#ff6fae"/>
-              </g>
-
-              <circle cx="275" cy="105" r="35" fill="url(#fur)"/>
-
-              <path d="M285 95Q335 94 336 111Q335 126 285 126Z"
-                    fill="#8c78ff"/>
-
-              <ellipse class="nose" cx="332" cy="104"
-                       rx="8" ry="6" fill="#101030"/>
-
-              <g class="eye">
-                <circle cx="289" cy="98" r="7" fill="#101030"/>
-                <circle cx="291" cy="95" r="2.5" fill="#fff"/>
-              </g>
-
-              <path class="closed" d="M281 98q8 7 16 0"
-                    fill="none" stroke="#101030" stroke-width="3"
-                    stroke-linecap="round"/>
-
-              <path class="ear"
-                    d="M255 78Q276 72 274 95Q270 137 250 137
-                       Q234 122 255 78Z"
-                    fill="#ff8df4"/>
-
-              <path d="M247 137Q263 148 280 138"
-                    fill="none" stroke="#7df9ff" stroke-width="7"
-                    stroke-linecap="round"/>
-
-              <use href="#s" x="266" y="151" fill="#ffe66d"/>
-
-              <!-- Звёзды при кашле -->
-              <g fill="#ffe66d">
-                <g transform="translate(330 124)">
-                  <use href="#s" class="fx star"
-                       style="--x:115px;--y:-65px;--d:.3s"/>
-                </g>
-                <g transform="translate(330 124)">
-                  <use href="#s" class="fx star" fill="#7df9ff"
-                       style="--x:130px;--y:-15px;--d:.36s"/>
-                </g>
-                <g transform="translate(330 124)">
-                  <use href="#s" class="fx star" fill="#ff8df4"
-                       style="--x:100px;--y:45px;--d:.42s"/>
-                </g>
-                <g transform="translate(330 124)">
-                  <use href="#s" class="fx star"
-                       style="--x:125px;--y:20px;--d:.65s"/>
-                </g>
-                <g transform="translate(330 124)">
-                  <use href="#s" class="fx star" fill="#fff"
-                       style="--x:75px;--y:-80px;--d:.7s"/>
-                </g>
-                <g transform="translate(330 124)">
-                  <use href="#s" class="fx star" fill="#7df9ff"
-                       style="--x:75px;--y:75px;--d:.75s"/>
-                </g>
-              </g>
-
-              <!-- Волны при лае -->
-              <g fill="none" stroke="#7df9ff" stroke-width="4"
-                 stroke-linecap="round">
-                <path class="fx wave" style="--d:.1s"
-                      d="M348 102q12 14 0 28"/>
-                <path class="fx wave" style="--d:.18s"
-                      d="M362 92q20 24 0 48"/>
-              </g>
-
-              <!-- Волны при вое -->
-              <g fill="none" stroke="#ffe66d" stroke-width="4"
-                 stroke-linecap="round">
-                <path class="fx howl-wave" style="--d:0s"
-                      d="M345 84q18-14 28-34"/>
-                <path class="fx howl-wave" style="--d:.5s"
-                      d="M354 92q26-20 40-46"/>
+            <g id="front-leg-near-posture" class="posture-front-leg-near">
+              <g class="anim-front-leg-near">
+                <path d="M300,322 C294,346 298,376 302,410 C300,422 308,431 322,431 C334,431 340,423 334,411 L327,374 C332,348 330,326 318,314 Z"
+                      fill="url(#fur-body)"/>
+                <path d="M302,402 C312,396 324,396 331,405 L335,414 C338,424 332,431 320,431 C308,431 300,424 302,412 Z"
+                      fill="url(#paw-glow)"/>
+                <path d="M310,427 L310,420 M320,429 L320,421 M329,427 L328,420"
+                      stroke="#182359" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
               </g>
             </g>
-          </g>
 
-          <!-- Ближняя задняя лапа -->
-          <path class="leg back a"
-                d="M132 165V237h12"
-                fill="none" stroke="url(#fur)" stroke-width="22"
-                stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Голова Nova -->
+            <g id="head-posture" class="posture-head">
+              <g class="anim-head">
+                <!-- Дальнее ухо (правое на рисунке) -->
+                <g id="ear-far-posture" class="posture-ear-far">
+                  <g class="anim-ear-far">
+                    <path d="M364,174 C368,142 382,116 398,108 C404,132 400,160 390,182 Z"
+                          fill="url(#fur-far)"/>
+                    <path d="M372,172 C376,148 386,128 395,120 C397,138 393,158 385,176 Z"
+                          fill="url(#ear-inner)" opacity="0.9"/>
+                  </g>
+                </g>
 
-          <!-- Пыль при отряхивании -->
-          <g fill="#7df9ff">
-            <circle class="fx dust" cx="140" cy="125" r="4"
-                    style="--x:-55px;--y:-60px;--d:0s"/>
-            <circle class="fx dust" cx="180" cy="120" r="3"
-                    style="--x:-10px;--y:-85px;--d:.2s"/>
-            <circle class="fx dust" cx="220" cy="110" r="4"
-                    style="--x:35px;--y:-75px;--d:.4s"/>
-            <circle class="fx dust" cx="120" cy="165" r="3"
-                    style="--x:-75px;--y:10px;--d:.6s"/>
-          </g>
+                <!-- Основа черепа и пушистые щёчки -->
+                <path d="M294,218 C294,176 322,150 356,152 C388,154 410,180 410,214 C410,248 386,272 348,272 C312,272 294,250 294,218 Z"
+                      fill="url(#fur-head)"/>
+                <!-- Пушистые пряди левой (ближней) щеки -->
+                <path d="M296,210 C282,216 280,226 292,230 C282,238 286,248 302,248 C298,258 310,266 326,262"
+                      fill="url(#fur-head)"/>
+                <!-- Свечение контура головы -->
+                <path d="M312,164 C336,149 368,151 390,168"
+                      fill="none" stroke="#8ff2ff" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
 
-          <!-- Частицы при копании -->
-          <g fill="#ff8df4">
-            <circle class="fx dig-particle" cx="245" cy="238" r="4"
-                    style="--x:45px;--y:-55px;--d:0s"/>
-            <circle class="fx dig-particle" cx="238" cy="240" r="3"
-                    style="--x:75px;--y:-25px;--d:.25s"/>
-            <circle class="fx dig-particle" cx="250" cy="242" r="5"
-                    style="--x:25px;--y:-80px;--d:.5s"/>
-            <circle class="fx dig-particle" cx="232" cy="238" r="3"
-                    style="--x:95px;--y:-65px;--d:.75s"/>
-          </g>
+                <!-- Звёздная отметина на лбу -->
+                <path d="M362,170 L365,178 L373,181 L365,184 L362,192 L359,184 L351,181 L359,178 Z"
+                      fill="#bdfaff" filter="url(#star-glow)" opacity="0.95"/>
 
-          <!-- Косточка -->
-          <g transform="translate(356 207) rotate(-12)">
-            <g class="bone">
-              <path d="M-20 0H20" stroke="#fff4d6"
-                    stroke-width="10" stroke-linecap="round"/>
-              <g fill="#fff4d6">
-                <circle cx="-24" cy="-5" r="7"/>
-                <circle cx="-24" cy="5" r="7"/>
-                <circle cx="24" cy="-5" r="7"/>
-                <circle cx="24" cy="5" r="7"/>
+                <!-- Ближнее ухо (левое на рисунке) -->
+                <g id="ear-near-posture" class="posture-ear-near">
+                  <g class="anim-ear-near">
+                    <path d="M302,184 C290,148 294,114 308,100 C328,118 338,148 334,178 Z"
+                          fill="url(#fur-head)"/>
+                    <path d="M308,176 C300,148 303,125 311,114 C323,128 328,150 326,172 Z"
+                          fill="url(#ear-inner)"/>
+                    <!-- Пушок у основания уха -->
+                    <path d="M304,174 C312,166 318,164 324,172"
+                          fill="none" stroke="#d1f9ff" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                  </g>
+                </g>
+
+                <!-- Румянец при влюблённом взгляде -->
+                <g id="love-blush" opacity="0">
+                  <ellipse cx="324" cy="235" rx="15" ry="8" fill="url(#blush-grad)"/>
+                  <ellipse cx="394" cy="228" rx="12" ry="7" fill="url(#blush-grad)"/>
+                </g>
+
+                <!-- Глаза -->
+                <g id="eyes-group">
+                  <!-- Ближний (левый) глаз -->
+                  <g class="eye eye-near" transform="translate(344, 212)">
+                    <ellipse cx="0" cy="0" rx="15.5" ry="17" fill="#06081a"/>
+                    <ellipse cx="0" cy="0" rx="13.8" ry="15.2" fill="url(#eye-iris)"/>
+                    <ellipse class="pupil" cx="1" cy="0.5" rx="7.2" ry="8.5" fill="#050412"/>
+                    <!-- Блики и звёздочка в глазу -->
+                    <circle cx="-4.5" cy="-5.5" r="4.2" fill="#ffffff"/>
+                    <circle cx="5" cy="5.5" r="2.1" fill="#9cf6ff" opacity="0.9"/>
+                    <circle cx="-6" cy="3" r="1.3" fill="#ffffff" opacity="0.8"/>
+                    <!-- Веко для моргания и сна -->
+                    <path class="eyelid" d="M-16,-18 L16,-18 L16,18 L-16,18 Z" fill="#1b235a"/>
+                    <path class="sleep-lash" d="M-14,3 Q0,11 14,3" fill="none" stroke="#9befff" stroke-width="2.6" stroke-linecap="round"/>
+                  </g>
+
+                  <!-- Дальний (правый) глаз -->
+                  <g class="eye eye-far" transform="translate(389, 207)">
+                    <ellipse cx="0" cy="0" rx="12.5" ry="15.5" fill="#06081a"/>
+                    <ellipse cx="0" cy="0" rx="11" ry="13.8" fill="url(#eye-iris)"/>
+                    <ellipse class="pupil" cx="1" cy="0.5" rx="5.8" ry="7.8" fill="#050412"/>
+                    <circle cx="-3.5" cy="-5" r="3.5" fill="#ffffff"/>
+                    <circle cx="4" cy="5" r="1.8" fill="#9cf6ff" opacity="0.9"/>
+                    <path class="eyelid" d="M-14,-17 L14,-17 L14,17 L-14,17 Z" fill="#1b235a"/>
+                    <path class="sleep-lash" d="M-11,3 Q0,10 11,3" fill="none" stroke="#9befff" stroke-width="2.4" stroke-linecap="round"/>
+                  </g>
+                </g>
+
+                <!-- Брови (мимика) -->
+                <path class="brow brow-near" d="M330,190 Q344,183 356,189" fill="none" stroke="#9befff" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+                <path class="brow brow-far" d="M380,185 Q391,180 400,186" fill="none" stroke="#9befff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+
+                <!-- Мордочка и нижняя челюсть -->
+                <g id="muzzle-group">
+                  <!-- Нижняя челюсть (двигается при лае, вое, кашле, грызении) -->
+                  <g id="jaw-posture" class="posture-jaw">
+                    <g class="anim-jaw">
+                      <!-- Внутренность ротика и язычок -->
+                      <path d="M358,236 Q384,234 405,238 Q398,262 374,260 Q356,256 358,236 Z" fill="#2c0c3a"/>
+                      <path d="M370,248 Q384,244 395,250 Q388,260 374,258 Z" fill="#ff75c3"/>
+                      <!-- Подбородок -->
+                      <path d="M354,244 Q380,256 406,246 Q398,266 374,266 Q356,262 354,244 Z" fill="url(#fur-muzzle)"/>
+                    </g>
+                  </g>
+
+                  <!-- Верхняя часть мордочки -->
+                  <path d="M352,226 C356,214 382,212 404,220 C416,224 418,236 404,242 C386,248 358,244 352,226 Z"
+                        fill="url(#fur-muzzle)"/>
+                  <!-- Линия улыбки -->
+                  <path d="M364,239 Q380,245 392,238 Q401,243 408,238"
+                        fill="none" stroke="#131942" stroke-width="2.2" stroke-linecap="round"/>
+
+                  <!-- Мокрый блестящий нос -->
+                  <g id="nose-group" class="anim-nose">
+                    <path d="M398,218 C406,216 416,220 415,227 C414,233 406,236 400,232 C394,228 394,220 398,218 Z"
+                          fill="url(#nose-grad)"/>
+                    <ellipse cx="404" cy="221" rx="3.8" ry="1.8" fill="#ffffff" opacity="0.75" transform="rotate(-12 404 221)"/>
+                  </g>
+
+                  <!-- Тонкие светящиеся усики -->
+                  <g stroke="#b8f8ff" stroke-width="1.1" stroke-linecap="round" opacity="0.55">
+                    <path d="M364,233 Q342,230 326,236"/>
+                    <path d="M365,237 Q344,239 328,247"/>
+                    <path d="M412,230 Q428,228 440,232"/>
+                    <path d="M411,234 Q426,236 438,242"/>
+                  </g>
+                </g>
+
               </g>
             </g>
-          </g>
 
-          <!-- Сон -->
-          <g fill="#fff" font-size="24" font-weight="700">
-            <text class="fx z" x="300" y="85" style="--d:0s">Z</text>
-            <text class="fx z" x="310" y="85" style="--d:1s">z</text>
-            <text class="fx z" x="295" y="85" style="--d:2s">z</text>
           </g>
-
-          <!-- Сердечки -->
-          <g fill="#ff5fa2" font-size="28">
-            <text class="fx heart" x="250" y="65" style="--d:0s">♥</text>
-            <text class="fx heart" x="295" y="65" style="--d:.7s">♥</text>
-            <text class="fx heart" x="215" y="80" style="--d:1.3s">♥</text>
-          </g>
-
         </g>
-      </g>
-    </svg>
-  </div>
+      </svg>
+    </div>
+  </main>
 
-  <div class="controls">
-    <label for="idle">🐕 Покой</label>
-    <label for="cough">🌟 Кашель</label>
-    <label for="walk">🐾 Идти</label>
-    <label for="run">💨 Бежать</label>
-    <label for="sit">🪑 Сидеть</label>
-    <label for="eat">🦴 Косточка</label>
-    <label for="dig">🕳️ Копать</label>
-    <label for="howl">🌙 Выть</label>
-    <label for="bark">🔊 Лаять</label>
-    <label for="sniff">👃 Нюхать</label>
-    <label for="shake">✨ Отряхнуться</label>
-    <label for="love">💖 Любовь</label>
-    <label for="jump">🚀 Прыгать</label>
-    <label for="flip">🌀 Сальто</label>
-    <label for="sleep">💤 Спать</label>
-    <label for="auto">🔁 Авто: 6 сек</label>
-  </div>
-
-  <noscript>
-    <p class="hint">Ручные режимы работают, но для авторежима нужен JavaScript.</p>
-  </noscript>
-
-  <script>
-    (() => {
-      // Настройки авторежима
-      const AUTO_DELAY = 6000; // миллисекунд на одно поведение
-
-      const order = [
-        'idle', 'walk', 'sniff', 'eat', 'sit',
-        'love', 'cough', 'bark', 'howl', 'dig',
-        'run', 'jump', 'flip', 'shake', 'sleep'
-      ];
-
-      const auto = document.getElementById('auto');
-      const modes = document.querySelectorAll('input[name="mode"]');
-      const controls = document.querySelector('.controls');
-
-      let timer = null;
-      let index = 0;
-
-      function selectMode(id) {
-        document.getElementById(id).checked = true;
-      }
-
-      function stopAuto() {
-        auto.checked = false;
-        clearInterval(timer);
-        timer = null;
-      }
-
-      auto.addEventListener('change', () => {
-        clearInterval(timer);
-
-        if (!auto.checked) {
-          timer = null;
-          return;
-        }
-
-        // Не запускаем автоматическую анимацию при reduced motion
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          stopAuto();
-          return;
-        }
-
-        index = 0;
-        selectMode(order[index]);
-
-        timer = setInterval(() => {
-          index = (index + 1) % order.length;
-          selectMode(order[index]);
-        }, AUTO_DELAY);
-      });
-
-      // Ручной выбор останавливает авторежим
-      modes.forEach(mode => {
-        mode.addEventListener('change', () => {
-          if (auto.checked) stopAuto();
-        });
-      });
-
-      controls.addEventListener('click', event => {
-        const label = event.target.closest('label');
-
-        if (label && label.htmlFor !== 'auto' && auto.checked) {
-          stopAuto();
-        }
-      });
-    })();
-  </script>
+  <script src="script.js" defer></script>
 </body>
 </html>
