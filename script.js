@@ -45,23 +45,24 @@
     let moonBoost = 0;
     let boneOpacity = 0;
 
-    // Плавный скелет Nova
+    // Скелет кибер-щенка Nova (в локальных координатах, y=0 — уровень земли)
     const rig = {
       torsoX: -12,
-      torsoY: -102,
+      torsoY: -112,
       torsoPitch: 0,
-      headX: 52,
-      headY: -158,
+      headX: 66,
+      headY: -162,
       headAngle: 0,
-      headRoll: 0,
-      earNearAngle: 0.2,
-      earFarAngle: -0.15,
+      headTilt: 0,
+      jawOpen: 0,
+      earNearAngle: 0.25,
+      earFarAngle: -0.18,
       tailWag: 0,
-      tailLift: -0.4,
-      footBF: { x: -64, y: -6 },
-      footBN: { x: -46, y: 0 },
-      footFF: { x: 46, y: -6 },
-      footFN: { x: 24, y: 0 }
+      tailLift: -0.35,
+      footBF: { x: -64, y: -7 },
+      footBN: { x: -48, y: 0 },
+      footFF: { x: 52, y: -7 },
+      footFN: { x: 34, y: 0 }
     };
 
     function lerp(a, b, t) {
@@ -72,7 +73,7 @@
       return Math.max(min, Math.min(max, v));
     }
 
-    // Универсальный скруглённый прямоугольник (работает во всех браузерах и WebView)
+    // Универсальный скруглённый прямоугольник (работает во всех WebView/PWA)
     function roundRectPath(x, y, w, h, r, newPath = true) {
       const rw = Math.max(0, w);
       const rh = Math.max(0, h);
@@ -90,22 +91,29 @@
       ctx.closePath();
     }
 
-    // Двухсуставная инверсная кинематика (2-bone IK)
-    function solveIK(rootX, rootY, targetX, targetY, len1, len2, bendDir) {
+    // Правильная собачья кинематика суставов:
+    // preferForward = true  -> колено задней лапы всегда смотрит вперёд (+X)
+    // preferForward = false -> локоть передней лапы всегда смотрит назад (-X)
+    function solveCanineIK(rootX, rootY, targetX, targetY, len1, len2, preferForward) {
       const dx = targetX - rootX;
       const dy = targetY - rootY;
       const rawDist = Math.hypot(dx, dy) || 0.001;
       const maxDist = (len1 + len2) * 0.985;
-      const minDist = Math.abs(len1 - len2) + 2;
+      const minDist = Math.abs(len1 - len2) + 3;
       const d = clamp(rawDist, minDist, maxDist);
 
       const baseAngle = Math.atan2(dy, dx);
       const cosAngle = clamp((len1 * len1 + d * d - len2 * len2) / (2 * len1 * d), -1, 1);
       const offsetAngle = Math.acos(cosAngle);
 
-      const jointAngle = baseAngle + bendDir * offsetAngle;
-      const jointX = rootX + Math.cos(jointAngle) * len1;
-      const jointY = rootY + Math.sin(jointAngle) * len1;
+      const j1x = rootX + Math.cos(baseAngle + offsetAngle) * len1;
+      const j1y = rootY + Math.sin(baseAngle + offsetAngle) * len1;
+      const j2x = rootX + Math.cos(baseAngle - offsetAngle) * len1;
+      const j2y = rootY + Math.sin(baseAngle - offsetAngle) * len1;
+
+      const pickFirst = preferForward ? (j1x >= j2x) : (j1x <= j2x);
+      const jointX = pickFirst ? j1x : j2x;
+      const jointY = pickFirst ? j1y : j2y;
 
       const endX = rootX + (dx / rawDist) * d;
       const endY = rootY + (dy / rawDist) * d;
@@ -139,8 +147,8 @@
     }
 
     function getStageTransform() {
-      const scale = clamp(Math.min(width / 360, height / 410), 0.65, 1.55);
-      const originX = width * 0.48;
+      const scale = clamp(Math.min(width / 380, height / 430), 0.65, 1.5);
+      const originX = width * 0.47;
       const originY = height * 0.74;
       return { scale, originX, originY };
     }
@@ -155,19 +163,19 @@
     }
 
     // =======================================================================
-    // Частицы действий
+    // Генераторы космических частиц для действий
     // =======================================================================
     function spawnStarsCough(lx, ly) {
       const p = localToScreen(lx, ly);
-      for (let i = 0; i < 11; i++) {
-        const a = -0.25 + (Math.random() - 0.5) * 0.9;
-        const spd = (2.8 + Math.random() * 4.5) * p.scale;
+      for (let i = 0; i < 12; i++) {
+        const a = -0.22 + (Math.random() - 0.5) * 0.85;
+        const spd = (3.0 + Math.random() * 4.5) * p.scale;
         particles.push({
           type: 'star',
           x: p.x,
           y: p.y,
           vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd - 0.5 * p.scale,
+          vy: Math.sin(a) * spd - 0.4 * p.scale,
           size: (5 + Math.random() * 6.5) * p.scale,
           rot: Math.random() * Math.PI,
           vRot: (Math.random() - 0.5) * 0.14,
@@ -185,16 +193,16 @@
         x: p.x,
         y: p.y,
         r: 12 * p.scale,
-        maxR: 92 * p.scale,
-        angleStart: -0.55,
-        angleEnd: 0.55,
+        maxR: 95 * p.scale,
+        angleStart: -0.5,
+        angleEnd: 0.5,
         life: 1,
         decay: 0.032,
-        color: '#32d2ff'
+        color: '#2dd4ff'
       });
       for (let i = 0; i < 5; i++) {
-        const a = (Math.random() - 0.5) * 0.9;
-        const spd = (2.2 + Math.random() * 2.5) * p.scale;
+        const a = (Math.random() - 0.5) * 0.8;
+        const spd = (2.4 + Math.random() * 2.6) * p.scale;
         particles.push({
           type: 'dot',
           x: p.x,
@@ -216,9 +224,9 @@
         x: p.x,
         y: p.y,
         r: 14 * p.scale,
-        maxR: 210 * p.scale,
+        maxR: 220 * p.scale,
         angleStart: -Math.PI * 0.48,
-        angleEnd: Math.PI * 0.05,
+        angleEnd: Math.PI * 0.04,
         life: 1,
         decay: 0.014,
         color: '#6de5ff'
@@ -232,7 +240,7 @@
           type: 'dot',
           x: p.x + (Math.random() - 0.5) * 18 * p.scale,
           y: p.y,
-          vx: (-2.5 - Math.random() * 3.2) * p.scale,
+          vx: (-2.5 - Math.random() * 3.4) * p.scale,
           vy: (-2.2 - Math.random() * 2.8) * p.scale,
           gravity: 0.14 * p.scale,
           size: (2.2 + Math.random() * 2.8) * p.scale,
@@ -267,7 +275,7 @@
       const p = localToScreen(lx, ly);
       particles.push({
         type: 'heart',
-        x: p.x + (Math.random() - 0.5) * 65 * p.scale,
+        x: p.x + (Math.random() - 0.5) * 60 * p.scale,
         y: p.y,
         vx: (Math.random() - 0.5) * 0.6 * p.scale,
         vy: (-1.1 - Math.random() * 0.8) * p.scale,
@@ -301,8 +309,8 @@
         y: p.y,
         r: 8 * p.scale,
         maxR: 48 * p.scale,
-        angleStart: -Math.PI * 0.75,
-        angleEnd: -Math.PI * 0.25,
+        angleStart: -Math.PI * 0.78,
+        angleEnd: -Math.PI * 0.22,
         life: 1,
         decay: 0.024,
         color: '#5fe2ff'
@@ -325,7 +333,7 @@
     }
 
     // =======================================================================
-    // Обновление 2-минутного расписания и позы
+    // Расчёт поз для всех 13 действий в 2-минутном цикле
     // =======================================================================
     function updateTimelineAndRig(now, dt) {
       const cyclePos = (now - startTime) % CYCLE_MS;
@@ -364,280 +372,286 @@
 
       const t = now * 0.001;
       const target = {
-        torsoX: -14,
-        torsoY: -102 + Math.sin(t * 2.2) * 2.5,
+        torsoX: -12,
+        torsoY: -112 + Math.sin(t * 2.2) * 2.2,
         torsoPitch: 0,
-        headX: 52,
-        headY: -158 + Math.sin(t * 2.2 - 0.4) * 2.8,
+        headX: 66,
+        headY: -162 + Math.sin(t * 2.2 - 0.4) * 2.5,
         headAngle: 0,
-        headRoll: 0,
-        earNearAngle: 0.16 + Math.sin(t * 2.2) * 0.03,
-        earFarAngle: -0.14 - Math.sin(t * 2.2) * 0.03,
+        headTilt: 0,
+        jawOpen: 0,
+        earNearAngle: 0.25 + Math.sin(t * 2.2) * 0.03,
+        earFarAngle: -0.18 - Math.sin(t * 2.2) * 0.03,
         tailWag: Math.sin(t * 3.5) * 0.2,
         tailLift: -0.35,
-        footBF: { x: -66, y: -6 },
-        footBN: { x: -46, y: 0 },
-        footFF: { x: 46, y: -6 },
-        footFN: { x: 24, y: 0 }
+        footBF: { x: -64, y: -7 },
+        footBN: { x: -48, y: 0 },
+        footFF: { x: 52, y: -7 },
+        footFN: { x: 34, y: 0 }
       };
 
       if (currentState === 'wag') {
         const bounce = Math.abs(Math.sin(t * 7.2));
-        target.torsoY = -102 - bounce * 7;
-        target.torsoPitch = -0.04;
-        target.headY = -160 - bounce * 8;
-        target.headAngle = -0.06;
-        target.headRoll = Math.sin(t * 3.6) * 0.12;
+        target.torsoY = -112 - bounce * 6;
+        target.torsoPitch = -0.03;
+        target.headY = -164 - bounce * 7;
+        target.headAngle = -0.05;
+        target.headTilt = Math.sin(t * 3.6) * 0.1;
         target.tailWag = Math.sin(t * 16) * 0.72;
-        target.tailLift = -0.58;
-        target.earNearAngle = 0.08 + bounce * 0.12;
-        target.earFarAngle = -0.08 - bounce * 0.12;
+        target.tailLift = -0.62;
+        target.earNearAngle = 0.12 + bounce * 0.14;
+        target.earFarAngle = -0.12 - bounce * 0.14;
 
       } else if (currentState === 'sniff') {
         const prowl = Math.sin(t * 2.1);
-        const bob = Math.sin(t * 11) * 4;
-        target.torsoX = -10 + prowl * 16;
-        target.torsoY = -94 + Math.abs(prowl) * 3;
-        target.torsoPitch = 0.18;
-        target.headX = 72 + prowl * 16;
-        target.headY = -72 + bob;
-        target.headAngle = 0.46 + Math.sin(t * 9) * 0.05;
-        target.earNearAngle = 0.36;
-        target.earFarAngle = 0.15;
+        const bob = Math.sin(t * 11) * 3.5;
+        target.torsoX = -8 + prowl * 16;
+        target.torsoY = -102 + Math.abs(prowl) * 3;
+        target.torsoPitch = 0.2;
+        target.headX = 82 + prowl * 16;
+        target.headY = -58 + bob;
+        target.headAngle = 0.58 + Math.sin(t * 9) * 0.06;
+        target.earNearAngle = 0.55;
+        target.earFarAngle = 0.25;
         target.tailWag = Math.sin(t * 5) * 0.28;
         target.tailLift = -0.15;
-        const stepA = Math.max(0, Math.sin(t * 4.2)) * 8;
-        const stepB = Math.max(0, -Math.sin(t * 4.2)) * 8;
-        target.footBF = { x: -64 + prowl * 14, y: -6 - stepB };
-        target.footBN = { x: -42 + prowl * 14, y: -stepA };
-        target.footFF = { x: 48 + prowl * 14, y: -6 - stepA };
-        target.footFN = { x: 26 + prowl * 14, y: -stepB };
+        const stepA = Math.max(0, Math.sin(t * 4.2)) * 9;
+        const stepB = Math.max(0, -Math.sin(t * 4.2)) * 9;
+        target.footBF = { x: -64 + prowl * 14, y: -7 - stepB };
+        target.footBN = { x: -46 + prowl * 14, y: -stepA };
+        target.footFF = { x: 54 + prowl * 14, y: -7 - stepA };
+        target.footFN = { x: 36 + prowl * 14, y: -stepB };
 
       } else if (currentState === 'dig') {
         const phase = stateElapsed * 0.017;
         target.torsoX = -16;
-        target.torsoY = -88 + Math.sin(phase * 2) * 3.5;
-        target.torsoPitch = 0.25;
-        target.headX = 64;
-        target.headY = -92 + Math.sin(phase * 2) * 4;
-        target.headAngle = 0.38;
-        target.earNearAngle = 0.28;
-        target.earFarAngle = 0.05;
-        target.tailWag = Math.sin(t * 15) * 0.55;
-        target.tailLift = -0.5;
-        target.footBF = { x: -68, y: -6 };
-        target.footBN = { x: -48, y: 0 };
+        target.torsoY = -98 + Math.sin(phase * 2) * 3.5;
+        target.torsoPitch = 0.28;
+        target.headX = 76;
+        target.headY = -78 + Math.sin(phase * 2) * 4;
+        target.headAngle = 0.45;
+        target.earNearAngle = 0.42;
+        target.earFarAngle = 0.1;
+        target.tailWag = Math.sin(t * 15) * 0.58;
+        target.tailLift = -0.55;
+        target.footBF = { x: -68, y: -7 };
+        target.footBN = { x: -50, y: 0 };
         target.footFN = {
-          x: 34 + Math.cos(phase) * 20,
+          x: 42 + Math.cos(phase) * 20,
           y: -12 + Math.sin(phase) * 16
         };
         target.footFF = {
-          x: 52 + Math.cos(phase + Math.PI) * 20,
+          x: 60 + Math.cos(phase + Math.PI) * 20,
           y: -16 + Math.sin(phase + Math.PI) * 16
         };
 
         const beat = Math.floor(stateElapsed / 170);
         if (beat !== lastActionBeat) {
           lastActionBeat = beat;
-          spawnDigParticles(36, -2);
+          spawnDigParticles(44, -2);
         }
 
       } else if (currentState === 'bark') {
         const cycle = (stateElapsed % 650) / 650;
         const hop = cycle < 0.35 ? Math.sin((cycle / 0.35) * Math.PI) : 0;
-        target.torsoY = -102 - hop * 16;
+        target.torsoY = -112 - hop * 15;
         target.torsoPitch = -0.08 * hop;
-        target.headX = 56;
-        target.headY = -162 - hop * 22;
-        target.headAngle = -0.22 * hop;
-        target.earNearAngle = 0.1 - hop * 0.24;
-        target.earFarAngle = -0.1 + hop * 0.2;
-        target.tailWag = Math.sin(t * 17) * 0.6;
-        target.tailLift = -0.55;
-        target.footFN = { x: 24 + hop * 6, y: -hop * 14 };
-        target.footFF = { x: 46 + hop * 6, y: -6 - hop * 14 };
+        target.headX = 70;
+        target.headY = -168 - hop * 20;
+        target.headAngle = -0.24 * hop;
+        target.jawOpen = 0.42 * hop;
+        target.earNearAngle = 0.1 - hop * 0.26;
+        target.earFarAngle = -0.1 + hop * 0.22;
+        target.tailWag = Math.sin(t * 17) * 0.65;
+        target.tailLift = -0.6;
+        target.footFN = { x: 34 + hop * 6, y: -hop * 14 };
+        target.footFF = { x: 52 + hop * 6, y: -7 - hop * 14 };
 
         const beat = Math.floor(stateElapsed / 650);
         if (beat !== lastActionBeat && cycle > 0.12) {
           lastActionBeat = beat;
-          spawnBarkPulse(105, -162);
+          spawnBarkPulse(136, -152);
         }
 
       } else if (currentState === 'cough') {
         const cycle = (stateElapsed % 1300) / 1300;
         const inhale = cycle < 0.35 ? Math.sin((cycle / 0.35) * Math.PI * 0.5) : 0;
         const cough = cycle >= 0.35 && cycle < 0.62 ? Math.sin(((cycle - 0.35) / 0.27) * Math.PI) : 0;
-        target.torsoX = -14 + cough * 8 - inhale * 4;
-        target.torsoY = -100 - inhale * 6 + cough * 10;
-        target.torsoPitch = -0.06 * inhale + 0.14 * cough;
-        target.headX = 56 + cough * 18 - inhale * 8;
-        target.headY = -152 - inhale * 8 + cough * 26;
-        target.headAngle = -0.14 * inhale + 0.26 * cough;
-        target.earNearAngle = 0.25 + cough * 0.22;
+        target.torsoX = -12 + cough * 8 - inhale * 4;
+        target.torsoY = -110 - inhale * 6 + cough * 10;
+        target.torsoPitch = -0.06 * inhale + 0.15 * cough;
+        target.headX = 72 + cough * 18 - inhale * 8;
+        target.headY = -158 - inhale * 8 + cough * 26;
+        target.headAngle = -0.14 * inhale + 0.28 * cough;
+        target.jawOpen = 0.46 * cough;
+        target.earNearAngle = 0.32 + cough * 0.25;
         target.earFarAngle = -0.15 - cough * 0.16;
 
         const beat = Math.floor(stateElapsed / 1300);
         if (beat !== lastActionBeat && cycle > 0.42) {
           lastActionBeat = beat;
-          spawnStarsCough(108, -118);
+          spawnStarsCough(142, -108);
         }
 
       } else if (currentState === 'shake') {
         const shimmy = Math.sin(t * 36);
-        target.torsoX = -14 + shimmy * 7;
-        target.torsoY = -100 + Math.abs(shimmy) * 3;
-        target.torsoPitch = shimmy * 0.08;
-        target.headX = 52 - shimmy * 9;
-        target.headY = -154;
+        target.torsoX = -12 + shimmy * 7;
+        target.torsoY = -110 + Math.abs(shimmy) * 3;
+        target.torsoPitch = shimmy * 0.07;
+        target.headX = 66 - shimmy * 9;
+        target.headY = -156;
         target.headAngle = 0.08;
-        target.headRoll = shimmy * 0.32;
-        target.earNearAngle = 0.2 + Math.sin(t * 36 - 0.7) * 0.55;
-        target.earFarAngle = -0.2 - Math.sin(t * 36 - 0.7) * 0.55;
+        target.headTilt = shimmy * 0.34;
+        target.earNearAngle = 0.25 + Math.sin(t * 36 - 0.7) * 0.65;
+        target.earFarAngle = -0.25 - Math.sin(t * 36 - 0.7) * 0.65;
         target.tailWag = Math.sin(t * 36 - 1.4) * 0.85;
 
         const beat = Math.floor(stateElapsed / 110);
         if (beat !== lastActionBeat) {
           lastActionBeat = beat;
-          spawnShakeSparks(12, -125);
+          spawnShakeSparks(18, -135);
         }
 
       } else if (currentState === 'listen') {
         const tiltWave = Math.sin(t * 1.6);
-        target.torsoY = -104;
-        target.headX = 52;
-        target.headY = -164;
-        target.headAngle = -0.05;
-        target.headRoll = tiltWave * 0.26;
-        target.earNearAngle = -0.18 + Math.sin(t * 6) * 0.08;
-        target.earFarAngle = 0.16 - Math.sin(t * 6) * 0.08;
+        target.torsoY = -114;
+        target.headX = 66;
+        target.headY = -168;
+        target.headAngle = -0.06;
+        target.headTilt = tiltWave * 0.26;
+        target.earNearAngle = -0.42 + Math.sin(t * 6) * 0.08; // ушко приподнято и насторожено
+        target.earFarAngle = 0.22 - Math.sin(t * 6) * 0.08;
         target.tailWag = Math.sin(t * 2) * 0.1;
 
         const beat = Math.floor(stateElapsed / 1400);
         if (beat !== lastActionBeat) {
           lastActionBeat = beat;
-          spawnListenRipple(42, -215);
+          spawnListenRipple(48, -218);
         }
 
       } else if (currentState === 'sit') {
-        target.torsoX = -26;
-        target.torsoY = -74 + Math.sin(t * 2.2) * 2;
-        target.torsoPitch = -0.38;
-        target.headX = 24;
-        target.headY = -164 + Math.sin(t * 2.2 - 0.3) * 2.5;
+        target.torsoX = -24;
+        target.torsoY = -82 + Math.sin(t * 2.2) * 2;
+        target.torsoPitch = -0.42;
+        target.headX = 36;
+        target.headY = -172 + Math.sin(t * 2.2 - 0.3) * 2.5;
         target.headAngle = -0.02;
-        target.headRoll = Math.sin(t * 1.1) * 0.05;
-        target.tailWag = Math.sin(t * 3.8) * 0.25;
+        target.headTilt = Math.sin(t * 1.1) * 0.05;
+        target.tailWag = Math.sin(t * 3.8) * 0.26;
         target.tailLift = -0.05;
-        target.footBF = { x: -50, y: -6 };
+        target.footBF = { x: -50, y: -7 };
         target.footBN = { x: -24, y: 0 };
-        target.footFF = { x: 46, y: -6 };
-        target.footFN = { x: 24, y: 0 };
+        target.footFF = { x: 50, y: -7 };
+        target.footFN = { x: 32, y: 0 };
 
       } else if (currentState === 'scratch') {
         const rub = Math.sin(t * 28);
         target.torsoX = -28;
-        target.torsoY = -72;
-        target.torsoPitch = -0.32;
-        target.headX = 14;
-        target.headY = -142 + rub * 3.5;
-        target.headAngle = 0.16;
-        target.headRoll = -0.26 + rub * 0.06;
-        target.earNearAngle = 0.42 + rub * 0.16;
+        target.torsoY = -78;
+        target.torsoPitch = -0.35;
+        target.headX = 24;
+        target.headY = -150 + rub * 3.5;
+        target.headAngle = 0.2;
+        target.headTilt = -0.26 + rub * 0.06;
+        target.earNearAngle = 0.55 + rub * 0.16;
         target.earFarAngle = -0.15;
         target.tailWag = Math.sin(t * 6) * 0.22;
         target.tailLift = -0.05;
-        target.footBF = { x: -50, y: -6 };
-        target.footBN = { x: -16 + rub * 9, y: -144 + rub * 9 };
-        target.footFF = { x: 48, y: -6 };
-        target.footFN = { x: 26, y: 0 };
+        target.footBF = { x: -50, y: -7 };
+        // Задняя лапа тянется прямо к основанию уха и чешет его
+        target.footBN = { x: -4 + rub * 8, y: -154 + rub * 8 };
+        target.footFF = { x: 52, y: -7 };
+        target.footFN = { x: 34, y: 0 };
 
       } else if (currentState === 'howl') {
         const pulse = Math.sin(t * 3.2);
-        target.torsoX = -26;
-        target.torsoY = -75 + pulse * 2;
-        target.torsoPitch = -0.4;
-        target.headX = 16;
-        target.headY = -168;
-        target.headAngle = -0.58 + pulse * 0.04;
-        target.earNearAngle = 0.32;
-        target.earFarAngle = -0.28;
+        target.torsoX = -24;
+        target.torsoY = -83 + pulse * 2;
+        target.torsoPitch = -0.44;
+        target.headX = 28;
+        target.headY = -176;
+        target.headAngle = -0.66 + pulse * 0.04;
+        target.jawOpen = 0.3 + pulse * 0.08;
+        target.earNearAngle = 0.45;
+        target.earFarAngle = -0.32;
         target.tailWag = Math.sin(t * 2) * 0.14;
         target.tailLift = -0.1;
-        target.footBF = { x: -50, y: -6 };
+        target.footBF = { x: -50, y: -7 };
         target.footBN = { x: -24, y: 0 };
-        target.footFF = { x: 46, y: -6 };
-        target.footFN = { x: 24, y: 0 };
+        target.footFF = { x: 50, y: -7 };
+        target.footFN = { x: 32, y: 0 };
 
         const beat = Math.floor(stateElapsed / 1050);
         if (beat !== lastActionBeat) {
           lastActionBeat = beat;
-          spawnHowlWave(62, -206);
+          spawnHowlWave(76, -218);
         }
 
       } else if (currentState === 'chew') {
         const chomp = Math.sin(t * 16);
-        target.torsoX = -22;
+        target.torsoX = -24;
         target.torsoY = -44;
-        target.torsoPitch = 0.12;
-        target.headX = 56;
-        target.headY = -66 + chomp * 5;
-        target.headAngle = 0.38 + chomp * 0.1;
-        target.headRoll = Math.sin(t * 4) * 0.08;
-        target.earNearAngle = 0.28;
+        target.torsoPitch = 0.14;
+        target.headX = 64;
+        target.headY = -62 + chomp * 4.5;
+        target.headAngle = 0.36 + chomp * 0.08;
+        target.jawOpen = 0.22 + (chomp * 0.5 + 0.5) * 0.22;
+        target.headTilt = Math.sin(t * 4) * 0.07;
+        target.earNearAngle = 0.38;
         target.earFarAngle = -0.18;
-        target.tailWag = Math.sin(t * 11) * 0.48;
+        target.tailWag = Math.sin(t * 11) * 0.5;
         target.tailLift = -0.15;
-        target.footBF = { x: -72, y: -6 };
+        target.footBF = { x: -72, y: -7 };
         target.footBN = { x: -52, y: 0 };
-        target.footFF = { x: 86, y: -6 };
-        target.footFN = { x: 60, y: 0 };
+        target.footFF = { x: 88, y: -7 };
+        target.footFN = { x: 64, y: 0 };
 
       } else if (currentState === 'love') {
         const sway = Math.sin(t * 2.6);
         target.torsoX = -24;
-        target.torsoY = -74;
-        target.torsoPitch = -0.35;
-        target.headX = 28;
-        target.headY = -164;
-        target.headAngle = -0.08;
-        target.headRoll = sway * 0.18;
-        target.earNearAngle = 0.06;
-        target.earFarAngle = -0.06;
-        target.tailWag = Math.sin(t * 14) * 0.65;
+        target.torsoY = -82;
+        target.torsoPitch = -0.38;
+        target.headX = 40;
+        target.headY = -172;
+        target.headAngle = -0.06;
+        target.headTilt = sway * 0.18;
+        target.earNearAngle = 0.15;
+        target.earFarAngle = -0.1;
+        target.tailWag = Math.sin(t * 14) * 0.68;
         target.tailLift = -0.15;
-        target.footBF = { x: -50, y: -6 };
+        target.footBF = { x: -50, y: -7 };
         target.footBN = { x: -24, y: 0 };
-        target.footFF = { x: 46, y: -6 };
-        target.footFN = { x: 24, y: 0 };
+        target.footFF = { x: 50, y: -7 };
+        target.footFN = { x: 32, y: 0 };
 
         const beat = Math.floor(stateElapsed / 520);
         if (beat !== lastActionBeat) {
           lastActionBeat = beat;
-          spawnHeart(30, -218);
+          spawnHeart(46, -218);
         }
 
       } else if (currentState === 'sleep') {
         const breath = Math.sin(t * 1.4);
         target.torsoX = -24;
-        target.torsoY = -36 + breath * 2.5;
-        target.torsoPitch = 0.05;
-        target.headX = 48;
-        target.headY = -46 + breath * 2;
-        target.headAngle = 0.24;
-        target.headRoll = 0.06;
-        target.earNearAngle = 0.44;
-        target.earFarAngle = -0.34;
+        target.torsoY = -36 + breath * 2.2;
+        target.torsoPitch = 0.06;
+        target.headX = 62;
+        target.headY = -34 + breath * 1.8;
+        target.headAngle = 0.16;
+        target.headTilt = 0.05;
+        target.earNearAngle = 0.65;
+        target.earFarAngle = -0.4;
         target.tailWag = 0.35;
-        target.tailLift = 0.12;
-        target.footBF = { x: -72, y: -6 };
+        target.tailLift = 0.14;
+        target.footBF = { x: -72, y: -7 };
         target.footBN = { x: -52, y: 0 };
-        target.footFF = { x: 82, y: -6 };
-        target.footFN = { x: 56, y: 0 };
+        target.footFF = { x: 86, y: -7 };
+        target.footFN = { x: 60, y: 0 };
 
         const beat = Math.floor(stateElapsed / 1450);
         if (beat !== lastActionBeat) {
           lastActionBeat = beat;
-          spawnSleepZ(58, -96);
+          spawnSleepZ(74, -84);
         }
       }
 
@@ -651,7 +665,8 @@
       rig.headX = lerp(rig.headX, target.headX, smooth);
       rig.headY = lerp(rig.headY, target.headY, smooth);
       rig.headAngle = lerp(rig.headAngle, target.headAngle, smooth);
-      rig.headRoll = lerp(rig.headRoll, target.headRoll, smooth);
+      rig.headTilt = lerp(rig.headTilt, target.headTilt, smooth);
+      rig.jawOpen = lerp(rig.jawOpen, target.jawOpen, fastSmooth);
       rig.earNearAngle = lerp(rig.earNearAngle, target.earNearAngle, fastSmooth);
       rig.earFarAngle = lerp(rig.earFarAngle, target.earFarAngle, fastSmooth);
       rig.tailWag = lerp(rig.tailWag, target.tailWag, fastSmooth);
@@ -710,7 +725,7 @@
       }
 
       const moonX = width * 0.8;
-      const moonY = height * 0.19;
+      const moonY = height * 0.18;
       const moonR = Math.max(18, Math.min(width, height) * 0.062);
 
       ctx.save();
@@ -745,9 +760,9 @@
     }
 
     // =======================================================================
-    // Отрисовка Astro Bot щенка Nova
+    // Скульптурные бронепластины и детали кибер-собаки
     // =======================================================================
-    function drawCapsuleSegment(x1, y1, x2, y2, thickness, isDark, isFar) {
+    function drawTaperedArmorLimb(x1, y1, x2, y2, r1, r2, isFar, accent) {
       const dx = x2 - x1;
       const dy = y2 - y1;
       const angle = Math.atan2(dy, dx);
@@ -757,141 +772,213 @@
       ctx.translate(x1, y1);
       ctx.rotate(angle);
 
-      ctx.fillStyle = isFar ? '#0b1224' : '#141e38';
-      roundRectPath(-thickness * 0.35, -thickness * 0.38, len + thickness * 0.7, thickness * 0.76, thickness * 0.38);
+      // Тёмный внутренний титановый каркас
+      ctx.fillStyle = isFar ? '#090f1e' : '#10182b';
+      roundRectPath(-r1 * 0.4, -r1 * 0.55, len + r1 * 0.4 + r2 * 0.4, r1 * 1.1, r1 * 0.5);
       ctx.fill();
 
-      const armorGrad = ctx.createLinearGradient(0, -thickness * 0.55, 0, thickness * 0.55);
+      // Скульптурная белая керамическая броня
+      const grad = ctx.createLinearGradient(0, -r1, 0, r1);
       if (isFar) {
-        armorGrad.addColorStop(0, '#9db8dc');
-        armorGrad.addColorStop(0.55, '#647ea8');
-        armorGrad.addColorStop(1, '#364b73');
-      } else if (isDark) {
-        armorGrad.addColorStop(0, '#2a3d66');
-        armorGrad.addColorStop(1, '#0e172e');
+        grad.addColorStop(0, '#96afd4');
+        grad.addColorStop(0.5, '#597199');
+        grad.addColorStop(1, '#2b3b5c');
       } else {
-        armorGrad.addColorStop(0, '#ffffff');
-        armorGrad.addColorStop(0.48, '#dbeaff');
-        armorGrad.addColorStop(1, '#7999c4');
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, '#dde9fb');
+        grad.addColorStop(0.85, '#89a7d1');
+        grad.addColorStop(1, '#4b638a');
       }
 
-      ctx.fillStyle = armorGrad;
-      roundRectPath(-thickness * 0.15, -thickness * 0.52, len + thickness * 0.3, thickness * 1.04, thickness * 0.5);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function drawRoboticLeg(rootX, rootY, targetX, targetY, len1, len2, bendDir, isFar) {
-      const ik = solveIK(rootX, rootY, targetX, targetY, len1, len2, bendDir);
-
-      drawCapsuleSegment(rootX, rootY, ik.jointX, ik.jointY, 20, false, isFar);
-
-      ctx.save();
-      ctx.fillStyle = '#0d1528';
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(ik.jointX, ik.jointY, 9.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = isFar ? '#1e8ec4' : '#32d4ff';
-      ctx.lineWidth = 2.4;
-      if (!isFar) {
-        ctx.shadowColor = '#32d4ff';
-        ctx.shadowBlur = 8;
-      }
-      ctx.beginPath();
-      ctx.arc(ik.jointX, ik.jointY, 5.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      drawCapsuleSegment(ik.jointX, ik.jointY, ik.endX, ik.endY, 17, false, isFar);
-
-      ctx.save();
-      ctx.translate(ik.endX, ik.endY);
-
-      const pawGrad = ctx.createRadialGradient(-3, -5, 2, 0, 0, 16);
-      if (isFar) {
-        pawGrad.addColorStop(0, '#a8c2e4');
-        pawGrad.addColorStop(1, '#445d87');
-      } else {
-        pawGrad.addColorStop(0, '#ffffff');
-        pawGrad.addColorStop(0.6, '#d4e6ff');
-        pawGrad.addColorStop(1, '#6f8fb8');
-      }
-
-      ctx.fillStyle = pawGrad;
-      ctx.beginPath();
-      ctx.ellipse(3, -1, 14.5, 10, 0, Math.PI, 0);
-      ctx.lineTo(17, 4);
-      ctx.quadraticCurveTo(3, 8, -11, 4);
+      ctx.moveTo(-r1 * 0.25, -r1 * 0.88);
+      ctx.quadraticCurveTo(len * 0.45, -r1 * 0.95, len + r2 * 0.1, -r2 * 0.82);
+      ctx.arc(len, 0, r2 * 0.82, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.quadraticCurveTo(len * 0.45, r1 * 0.85, -r1 * 0.25, r1 * 0.82);
+      ctx.arc(0, 0, r1 * 0.85, Math.PI * 0.5, -Math.PI * 0.5);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = isFar ? '#1f88bd' : '#32d4ff';
-      if (!isFar) {
-        ctx.shadowColor = '#32d4ff';
-        ctx.shadowBlur = 10;
+      // Тонкий неоновый акцент вдоль бронепластины
+      if (accent && !isFar) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(len * 0.18, -r1 * 0.38);
+        ctx.lineTo(len * 0.72, -r2 * 0.34);
+        ctx.stroke();
       }
-      ctx.beginPath();
-      ctx.ellipse(3, 4.5, 11.5, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+
       ctx.restore();
     }
 
-    function drawTail(tailBaseX, tailBaseY, now) {
+    function drawCanineLeg(rootX, rootY, targetX, targetY, len1, len2, isHind, isFar) {
+      // Задняя нога: колено вперёд (true); Передняя нога: локоть назад (false)
+      const ik = solveCanineIK(rootX, rootY, targetX, targetY, len1, len2, isHind);
+
+      // Верхняя броня бедра / лопатки
+      drawTaperedArmorLimb(rootX, rootY, ik.jointX, ik.jointY, 15.5, 10.5, isFar, isHind ? null : '#ff4d6d');
+
+      // Механический шарнир колена / локтя с голубым кольцом
+      ctx.save();
+      ctx.fillStyle = '#090f1d';
+      ctx.beginPath();
+      ctx.arc(ik.jointX, ik.jointY, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isFar ? '#1c80b5' : '#2dd4ff';
+      ctx.lineWidth = 2.2;
+      if (!isFar) {
+        ctx.shadowColor = '#2dd4ff';
+        ctx.shadowBlur = 8;
+      }
+      ctx.beginPath();
+      ctx.arc(ik.jointX, ik.jointY, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Нижняя броня голени / предплечья
+      drawTaperedArmorLimb(ik.jointX, ik.jointY, ik.endX, ik.endY, 10.5, 8.5, isFar, '#2dd4ff');
+
+      // Скульптурная кибер-лапка с чёрной пяткой и белой накладкой (как на 2 картинке!)
+      ctx.save();
+      ctx.translate(ik.endX, ik.endY);
+
+      // Тёмная амортизирующая пятка/подушка
+      ctx.fillStyle = isFar ? '#0b101e' : '#111829';
+      ctx.beginPath();
+      ctx.ellipse(-1, -1, 13, 8.5, 0, Math.PI, 0);
+      ctx.lineTo(15, 3.5);
+      ctx.quadraticCurveTo(2, 6, -13, 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Белый носочек-броня лапки
+      const pawGrad = ctx.createLinearGradient(-4, -10, 12, 4);
+      if (isFar) {
+        pawGrad.addColorStop(0, '#96afd4');
+        pawGrad.addColorStop(1, '#3d5278');
+      } else {
+        pawGrad.addColorStop(0, '#ffffff');
+        pawGrad.addColorStop(0.65, '#d8e7fc');
+        pawGrad.addColorStop(1, '#6c89b3');
+      }
+      ctx.fillStyle = pawGrad;
+      ctx.beginPath();
+      ctx.moveTo(-6, -8);
+      ctx.quadraticCurveTo(8, -11, 15, 0);
+      ctx.lineTo(15, 3);
+      ctx.quadraticCurveTo(4, 4, -4, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Тонкая светящаяся голубая подошва
+      ctx.fillStyle = isFar ? '#1b79ab' : '#2dd4ff';
+      if (!isFar) {
+        ctx.shadowColor = '#2dd4ff';
+        ctx.shadowBlur = 9;
+      }
+      ctx.beginPath();
+      ctx.ellipse(3, 3.8, 10, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCanineTail(tailBaseX, tailBaseY, now) {
       ctx.save();
       ctx.translate(tailBaseX, tailBaseY);
 
       const wave = rig.tailWag;
       const lift = rig.tailLift;
 
-      const c1x = -26;
-      const c1y = -18 + lift * 22 + wave * 14;
-      const c2x = -54;
-      const c2y = -52 + lift * 35 + wave * 28;
-      const tipX = -70 + wave * 22;
-      const tipY = -74 + lift * 30 - Math.abs(wave) * 12;
+      const c1x = -24;
+      const c1y = -18 + lift * 22 + wave * 12;
+      const c2x = -48;
+      const c2y = -52 + lift * 34 + wave * 26;
+      const tipX = -66 + wave * 20;
+      const tipY = -72 + lift * 28 - Math.abs(wave) * 10;
 
+      // Тёмный гибкий позвоночник хвоста
       ctx.lineCap = 'round';
-      ctx.strokeStyle = '#182442';
+      ctx.strokeStyle = '#121b33';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tipX, tipY);
+      ctx.stroke();
+
+      // Белая корневая втулка
+      ctx.strokeStyle = '#e2eeff';
       ctx.lineWidth = 11;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tipX, tipY);
+      ctx.lineTo(c1x * 0.55, c1y * 0.55);
       ctx.stroke();
 
-      ctx.strokeStyle = '#33d4ff';
-      ctx.shadowColor = '#33d4ff';
+      // Неоновая жила внутри хвоста
+      ctx.strokeStyle = '#2dd4ff';
+      ctx.shadowColor = '#2dd4ff';
       ctx.shadowBlur = 12;
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tipX, tipY);
       ctx.stroke();
 
-      const tipAngle = Math.atan2(tipY - c2y, tipX - c2x);
-      ctx.translate(tipX, tipY);
-      ctx.rotate(tipAngle);
-
-      const cometGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
-      cometGrad.addColorStop(0, '#ffffff');
-      cometGrad.addColorStop(0.35, '#54e2ff');
-      cometGrad.addColorStop(1, 'rgba(51, 212, 255, 0)');
-      ctx.fillStyle = cometGrad;
+      // Светящаяся звёздная капля на кончике хвоста
+      const shimmer = 0.8 + 0.2 * Math.sin(now * 0.01);
+      const tipGrad = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, 15);
+      tipGrad.addColorStop(0, '#ffffff');
+      tipGrad.addColorStop(0.4, `rgba(56, 224, 255, ${shimmer})`);
+      tipGrad.addColorStop(1, 'rgba(45, 212, 255, 0)');
+      ctx.fillStyle = tipGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      const shimmer = 0.75 + 0.25 * Math.sin(now * 0.01);
-      ctx.fillStyle = `rgba(220, 250, 255, ${shimmer})`;
-      ctx.beginPath();
-      ctx.ellipse(-6, 0, 11, 5, 0, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, 15, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(2, 0, 4.2, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, 3.6, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawMechanicalNeck(attachX, attachY) {
+      const neckEndX = rig.headX - 18;
+      const neckEndY = rig.headY + 12;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      // Основной тёмный каркас шеи (как на 2 картинке)
+      ctx.strokeStyle = '#0c1324';
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.moveTo(attachX, attachY);
+      ctx.quadraticCurveTo((attachX + neckEndX) * 0.5 - 6, (attachY + neckEndY) * 0.5 - 4, neckEndX, neckEndY);
+      ctx.stroke();
+
+      // Металлические гидравлические линии
+      ctx.strokeStyle = '#334873';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(attachX - 6, attachY - 4);
+      ctx.lineTo(neckEndX - 8, neckEndY - 4);
+      ctx.moveTo(attachX + 6, attachY + 4);
+      ctx.lineTo(neckEndX + 4, neckEndY + 5);
+      ctx.stroke();
+
+      // Светящиеся голубые оптические провода внутри шеи
+      ctx.strokeStyle = '#2dd4ff';
+      ctx.shadowColor = '#2dd4ff';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(attachX, attachY);
+      ctx.quadraticCurveTo((attachX + neckEndX) * 0.5, (attachY + neckEndY) * 0.5, neckEndX, neckEndY);
+      ctx.stroke();
 
       ctx.restore();
     }
@@ -901,127 +988,144 @@
       ctx.translate(rig.torsoX, rig.torsoY);
       ctx.rotate(rig.torsoPitch);
 
-      ctx.fillStyle = '#11192e';
+      // 1. Полупрозрачная тёмная центральная капсула (как на 2 картинке)
+      const coreShell = ctx.createLinearGradient(-40, -34, 40, 34);
+      coreShell.addColorStop(0, '#17284a');
+      coreShell.addColorStop(0.5, '#091122');
+      coreShell.addColorStop(1, '#040812');
+      ctx.fillStyle = coreShell;
       ctx.beginPath();
-      ctx.ellipse(0, 4, 58, 36, 0, 0, Math.PI * 2);
+      ctx.moveTo(-48, -22);
+      ctx.quadraticCurveTo(0, -36, 48, -26);
+      ctx.quadraticCurveTo(60, 4, 44, 28);
+      ctx.quadraticCurveTo(0, 36, -42, 22);
+      ctx.quadraticCurveTo(-58, 4, -48, -22);
+      ctx.closePath();
       ctx.fill();
 
-      const bodyGrad = ctx.createLinearGradient(-40, -42, 40, 42);
-      bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(0.45, '#ddeaff');
-      bodyGrad.addColorStop(0.85, '#8faed9');
-      bodyGrad.addColorStop(1, '#5874a3');
-
-      ctx.fillStyle = bodyGrad;
-      roundRectPath(-58, -32, 116, 66, 33);
+      // Лёгкое космическое свечение внутри полупрозрачного корпуса
+      const pulse = 0.75 + 0.25 * Math.sin(now * (currentState === 'sleep' ? 0.002 : 0.005));
+      const innerGlow = ctx.createRadialGradient(-4, 2, 2, -4, 2, 34);
+      innerGlow.addColorStop(0, `rgba(48, 212, 255, ${0.42 * pulse})`);
+      innerGlow.addColorStop(0.6, 'rgba(72, 100, 255, 0.16)');
+      innerGlow.addColorStop(1, 'rgba(10, 20, 45, 0)');
+      ctx.fillStyle = innerGlow;
+      ctx.beginPath();
+      ctx.arc(-4, 2, 34, 0, Math.PI * 2);
       ctx.fill();
 
-      const packGrad = ctx.createLinearGradient(-30, -34, 10, 10);
-      packGrad.addColorStop(0, '#1e3a6e');
-      packGrad.addColorStop(1, '#0b142b');
-      ctx.fillStyle = packGrad;
-      roundRectPath(-42, -33, 66, 32, 16);
+      // 2. Задняя тазовая белая броня (округлая, аэродинамичная)
+      const rumpGrad = ctx.createLinearGradient(-64, -30, -18, 26);
+      rumpGrad.addColorStop(0, '#ffffff');
+      rumpGrad.addColorStop(0.55, '#d6e5fa');
+      rumpGrad.addColorStop(1, '#6884b0');
+      ctx.fillStyle = rumpGrad;
+      ctx.beginPath();
+      ctx.moveTo(-58, -10);
+      ctx.quadraticCurveTo(-48, -33, -18, -30);
+      ctx.quadraticCurveTo(-24, 0, -28, 22);
+      ctx.quadraticCurveTo(-56, 20, -58, -10);
+      ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = '#32d4ff';
-      ctx.shadowColor = '#32d4ff';
+      // 3. Передняя нагрудная броня с голубым реактором-индикатором (как на 2 картинке)
+      const chestGrad = ctx.createLinearGradient(12, -32, 60, 30);
+      chestGrad.addColorStop(0, '#ffffff');
+      chestGrad.addColorStop(0.5, '#dceaff');
+      chestGrad.addColorStop(1, '#6a86b3');
+      ctx.fillStyle = chestGrad;
+      ctx.beginPath();
+      ctx.moveTo(14, -30);
+      ctx.quadraticCurveTo(48, -32, 58, -4);
+      ctx.quadraticCurveTo(56, 26, 32, 32);
+      ctx.quadraticCurveTo(18, 22, 14, -30);
+      ctx.closePath();
+      ctx.fill();
+
+      // Тёмный щиток на груди + светящееся кольцо и планка
+      ctx.save();
+      ctx.translate(45, 2);
+      ctx.rotate(-0.18);
+      ctx.fillStyle = '#0a1224';
+      roundRectPath(-10, -18, 18, 36, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = '#2dd4ff';
+      ctx.shadowColor = '#2dd4ff';
       ctx.shadowBlur = 10;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(-36, -12);
-      ctx.quadraticCurveTo(-8, -4, 18, -12);
+      ctx.ellipse(-1, -4, 4.5, 6.5, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
-      ctx.save();
-      ctx.translate(36, 2);
-      ctx.fillStyle = '#070e20';
-      ctx.beginPath();
-      ctx.arc(0, 0, 17, 0, Math.PI * 2);
+      ctx.fillStyle = '#2dd4ff';
+      roundRectPath(-6, 8, 11, 5, 2.5);
       ctx.fill();
-
-      const pulse = 0.8 + 0.2 * Math.sin(now * (currentState === 'sleep' ? 0.002 : 0.005));
-      const coreGrad = ctx.createRadialGradient(-3, -3, 1, 0, 0, 15);
-      coreGrad.addColorStop(0, '#ffffff');
-      coreGrad.addColorStop(0.35, `rgba(60, 220, 255, ${pulse})`);
-      coreGrad.addColorStop(0.75, 'rgba(92, 85, 255, 0.7)');
-      coreGrad.addColorStop(1, 'rgba(10, 20, 45, 0)');
-      ctx.fillStyle = coreGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#6be2ff';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, 16.5, 0, Math.PI * 2);
-      ctx.stroke();
       ctx.restore();
 
-      ctx.save();
-      ctx.translate(42, -20);
-      ctx.rotate(-0.45);
-      ctx.fillStyle = '#18284d';
-      roundRectPath(-16, -6, 36, 12, 6);
-      ctx.fill();
-      ctx.strokeStyle = '#38d8ff';
-      ctx.shadowColor = '#38d8ff';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 2.4;
+      // 4. Глянцевый блик сверху корпуса
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-12, 0);
-      ctx.lineTo(16, 0);
+      ctx.moveTo(-42, -26);
+      ctx.quadraticCurveTo(0, -34, 40, -26);
       ctx.stroke();
-      ctx.restore();
 
       ctx.restore();
     }
 
-    function drawEar(x, y, angle, isFar) {
+    // Висячее аэродинамическое ухо кибер-собаки (как на 2 картинке)
+    function drawCanineEar(x, y, angle, isFar) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
 
-      ctx.fillStyle = isFar ? '#121b33' : '#1b294a';
+      // Тёмное крепление уха
+      ctx.fillStyle = isFar ? '#0c1324' : '#141f38';
       ctx.beginPath();
-      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
       ctx.fill();
 
-      const earGrad = ctx.createLinearGradient(-10, -4, 14, 52);
+      const earGrad = ctx.createLinearGradient(-16, -6, 12, 48);
       if (isFar) {
-        earGrad.addColorStop(0, '#9eb8db');
-        earGrad.addColorStop(1, '#4b6591');
+        earGrad.addColorStop(0, '#96afd4');
+        earGrad.addColorStop(1, '#3d547d');
       } else {
         earGrad.addColorStop(0, '#ffffff');
-        earGrad.addColorStop(0.55, '#d5e6ff');
-        earGrad.addColorStop(1, '#7a9ac4');
+        earGrad.addColorStop(0.55, '#dceaff');
+        earGrad.addColorStop(1, '#718fb8');
       }
 
       ctx.fillStyle = earGrad;
-      roundRectPath(-12, -2, 24, 54, 12);
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.quadraticCurveTo(16, 4, 10, 32);
+      ctx.quadraticCurveTo(2, 50, -14, 44);
+      ctx.quadraticCurveTo(-20, 26, -10, 0);
+      ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#091124';
-      roundRectPath(-7, 8, 14, 34, 7);
-      ctx.fill();
-
-      ctx.fillStyle = isFar ? '#2194cc' : '#32d4ff';
+      // Тёмная внутренняя грань и голубая полоса сенсора
       if (!isFar) {
-        ctx.shadowColor = '#32d4ff';
-        ctx.shadowBlur = 10;
+        ctx.strokeStyle = '#2dd4ff';
+        ctx.shadowColor = '#2dd4ff';
+        ctx.shadowBlur = 7;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-4, 12);
+        ctx.quadraticCurveTo(-6, 26, -8, 36);
+        ctx.stroke();
       }
-      roundRectPath(-3.5, 13, 7, 24, 3.5);
-      ctx.fill();
 
       ctx.restore();
     }
 
-    function drawVisorHeart(x, y, size, color) {
+    function drawEyeHeart(x, y, size, color) {
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = color;
       ctx.shadowColor = color;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.moveTo(0, size * 0.4);
       ctx.bezierCurveTo(-size * 1.1, -size * 0.4, -size * 0.55, -size * 1.25, 0, -size * 0.45);
@@ -1030,180 +1134,210 @@
       ctx.restore();
     }
 
-    function drawHead(now) {
+    // Скульптурная голова собаки с вытянутой мордой, носом и нижней челюстью (как на 2 картинке!)
+    function drawCanineHead(now) {
       ctx.save();
       ctx.translate(rig.headX, rig.headY);
-      ctx.rotate(rig.headAngle + rig.headRoll);
+      ctx.rotate(rig.headAngle + rig.headTilt * 0.45);
 
-      drawEar(36, -24, rig.earFarAngle, true);
+      // Дальнее ухо (за черепом)
+      drawCanineEar(14, -32, rig.earFarAngle - 0.55, true);
 
-      const headGrad = ctx.createRadialGradient(-16, -28, 10, 0, 0, 72);
-      headGrad.addColorStop(0, '#ffffff');
-      headGrad.addColorStop(0.55, '#dceaff');
-      headGrad.addColorStop(0.88, '#8daed9');
-      headGrad.addColorStop(1, '#5b78a6');
+      // 1. ПОДВИЖНАЯ НИЖНЯЯ ЧЕЛЮСТЬ (открывается при лае, вое, кашле, грызении)
+      ctx.save();
+      ctx.translate(10, 8);
+      ctx.rotate(rig.jawOpen);
 
-      ctx.fillStyle = headGrad;
-      roundRectPath(-58, -48, 122, 92, 44);
+      // Внутреннее свечение рта при лае/вое/кашле
+      if (rig.jawOpen > 0.08) {
+        ctx.fillStyle = '#2dd4ff';
+        ctx.shadowColor = '#2dd4ff';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.ellipse(30, -2, 16, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      const jawGrad = ctx.createLinearGradient(0, -4, 48, 12);
+      jawGrad.addColorStop(0, '#b8cce8');
+      jawGrad.addColorStop(1, '#58729c');
+      ctx.fillStyle = jawGrad;
+      ctx.beginPath();
+      ctx.moveTo(-6, -4);
+      ctx.lineTo(52, -2);
+      ctx.quadraticCurveTo(54, 9, 40, 11);
+      ctx.lineTo(0, 11);
+      ctx.quadraticCurveTo(-12, 8, -6, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 2. ТЁМНАЯ ОСНОВА ЧЕРЕПА И ГЛАЗНИЦЫ (как на 2 картинке)
+      ctx.fillStyle = '#0a1122';
+      ctx.beginPath();
+      ctx.moveTo(-36, -6);
+      ctx.quadraticCurveTo(-34, -38, 6, -38);
+      ctx.quadraticCurveTo(30, -34, 44, -14);
+      ctx.lineTo(66, -2);
+      ctx.quadraticCurveTo(72, 10, 58, 14);
+      ctx.lineTo(6, 14);
+      ctx.quadraticCurveTo(-28, 16, -36, -6);
+      ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#32d4ff';
-      ctx.shadowColor = '#32d4ff';
-      ctx.shadowBlur = 10;
-      roundRectPath(-8, -48, 30, 5, 2.5);
-      ctx.fill();
-      ctx.shadowBlur = 0;
+      // 3. БЕЛАЯ СКУЛЬПТУРНАЯ БРОНЯ ЛБА И ВЫТЯНУТОЙ МОРДЫ
+      const skullGrad = ctx.createLinearGradient(-32, -40, 66, 14);
+      skullGrad.addColorStop(0, '#ffffff');
+      skullGrad.addColorStop(0.55, '#e2edff');
+      skullGrad.addColorStop(1, '#85a3cf');
 
-      const vx = -36;
-      const vy = -34;
-      const vw = 94;
-      const vh = 68;
-
-      ctx.fillStyle = '#18243d';
-      roundRectPath(vx - 3, vy - 3, vw + 6, vh + 6, 26);
-      ctx.fill();
-
-      const screenGrad = ctx.createLinearGradient(vx, vy, vx, vy + vh);
-      screenGrad.addColorStop(0, '#070d1b');
-      screenGrad.addColorStop(0.5, '#03060f');
-      screenGrad.addColorStop(1, '#091224');
-      ctx.fillStyle = screenGrad;
-      roundRectPath(vx, vy, vw, vh, 23);
+      ctx.fillStyle = skullGrad;
+      ctx.beginPath();
+      ctx.moveTo(-35, -8);
+      ctx.quadraticCurveTo(-34, -40, 6, -40);
+      ctx.quadraticCurveTo(28, -38, 44, -18); // плавный собачий спуск ото лба к морде!
+      ctx.lineTo(70, -6);
+      ctx.quadraticCurveTo(75, 2, 70, 9);
+      ctx.lineTo(56, 11);
+      // Вырез под тёмную боковую панель с глазом
+      ctx.quadraticCurveTo(46, -12, 22, -16);
+      ctx.quadraticCurveTo(-4, -18, -10, 6);
+      ctx.quadraticCurveTo(-28, 12, -35, -8);
+      ctx.closePath();
       ctx.fill();
 
-      const eyeCenterX = vx + vw * 0.54;
-      const eyeCenterY = vy + vh * 0.48;
-      const leftEyeX = eyeCenterX - 18;
-      const rightEyeX = eyeCenterX + 18;
-      const cyan = '#2dc8ff';
+      // Светлый блик по гребню носа и лба
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-16, -33);
+      ctx.quadraticCurveTo(14, -35, 34, -20);
+      ctx.lineTo(62, -6);
+      ctx.stroke();
+
+      // 4. ГЕОМЕТРИЧЕСКИЙ ГЛЯНЦЕВЫЙ ЧЁРНЫЙ НОС-БЛОК НА КОНЧИКЕ МОРДЫ
+      ctx.fillStyle = '#080e1c';
+      ctx.beginPath();
+      ctx.moveTo(64, -7);
+      ctx.lineTo(74, -4);
+      ctx.quadraticCurveTo(78, 3, 72, 10);
+      ctx.lineTo(61, 10);
+      ctx.quadraticCurveTo(58, 1, 64, -7);
+      ctx.closePath();
+      ctx.fill();
+
+      // Блик на носу
+      ctx.fillStyle = 'rgba(130, 230, 255, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(69, -2, 3.5, 1.5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Луч сканера при нюхании
+      if (currentState === 'sniff') {
+        const scanGrad = ctx.createLinearGradient(72, 6, 118, 66);
+        scanGrad.addColorStop(0, 'rgba(45, 212, 255, 0.42)');
+        scanGrad.addColorStop(1, 'rgba(45, 212, 255, 0)');
+        ctx.fillStyle = scanGrad;
+        ctx.beginPath();
+        ctx.moveTo(70, 6);
+        ctx.lineTo(124, 58);
+        ctx.lineTo(84, 68);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 5. ТЁМНЫЙ ГЛАЗНОЙ ВИЗОР И ЖИВОЙ СВЕТЯЩИЙСЯ ГОЛУБОЙ ГЛАЗ
+      const ex = 15;
+      const ey = -4;
+      const cyan = '#2dd4ff';
+
+      // Мягкая синяя подсветка внутри глазницы
+      const socketGlow = ctx.createRadialGradient(ex, ey, 2, ex, ey, 22);
+      socketGlow.addColorStop(0, 'rgba(45, 212, 255, 0.35)');
+      socketGlow.addColorStop(1, 'rgba(10, 17, 34, 0)');
+      ctx.fillStyle = socketGlow;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 22, 0, Math.PI * 2);
+      ctx.fill();
 
       if (currentState === 'sleep') {
         ctx.strokeStyle = cyan;
         ctx.shadowColor = cyan;
         ctx.shadowBlur = 12;
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 3.8;
         ctx.lineCap = 'round';
-        for (const ex of [leftEyeX, rightEyeX]) {
-          ctx.beginPath();
-          ctx.arc(ex, eyeCenterY + 2, 10, 0.15 * Math.PI, 0.85 * Math.PI);
-          ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.arc(ex, ey, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
         ctx.shadowBlur = 0;
 
       } else if (currentState === 'love') {
-        const pulse = 1 + Math.sin(now * 0.008) * 0.08;
-        drawVisorHeart(leftEyeX, eyeCenterY + 3, 13 * pulse, '#38d8ff');
-        drawVisorHeart(rightEyeX, eyeCenterY + 3, 13 * pulse, '#38d8ff');
+        const pulse = 1 + Math.sin(now * 0.008) * 0.09;
+        drawEyeHeart(ex, ey + 2, 11 * pulse, '#38d8ff');
 
-        ctx.fillStyle = 'rgba(255, 110, 210, 0.5)';
+        // Нежный румянец под глазом
+        ctx.fillStyle = 'rgba(255, 110, 210, 0.45)';
         ctx.shadowColor = '#ff6ed2';
         ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.ellipse(leftEyeX - 10, eyeCenterY + 18, 7, 3.2, 0, 0, Math.PI * 2);
-        ctx.ellipse(rightEyeX + 10, eyeCenterY + 18, 7, 3.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex - 4, ey + 13, 8, 3.2, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
       } else if (currentState === 'cough') {
         ctx.strokeStyle = cyan;
         ctx.shadowColor = cyan;
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 4.5;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 3.8;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(leftEyeX - 8, eyeCenterY - 8);
-        ctx.lineTo(leftEyeX + 6, eyeCenterY);
-        ctx.lineTo(leftEyeX - 8, eyeCenterY + 8);
-        ctx.moveTo(rightEyeX + 8, eyeCenterY - 8);
-        ctx.lineTo(rightEyeX - 6, eyeCenterY);
-        ctx.lineTo(rightEyeX + 8, eyeCenterY + 8);
+        ctx.moveTo(ex - 7, ey - 6);
+        ctx.lineTo(ex + 5, ey);
+        ctx.lineTo(ex - 7, ey + 6);
         ctx.stroke();
         ctx.shadowBlur = 0;
 
       } else if (currentState === 'howl' || currentState === 'chew' || currentState === 'scratch') {
         ctx.strokeStyle = cyan;
         ctx.shadowColor = cyan;
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 5;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 4;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(leftEyeX, eyeCenterY + 5, 10, 1.15 * Math.PI, 1.85 * Math.PI);
+        ctx.arc(ex, ey + 3, 9, 1.15 * Math.PI, 1.85 * Math.PI);
         ctx.stroke();
-
-        if (currentState === 'scratch') {
-          ctx.fillStyle = cyan;
-          roundRectPath(rightEyeX - 9, eyeCenterY - 7, 18, 16, 8);
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(rightEyeX, eyeCenterY + 5, 10, 1.15 * Math.PI, 1.85 * Math.PI);
-          ctx.stroke();
-        }
         ctx.shadowBlur = 0;
 
       } else {
-        const eyeW = 21;
-        let eyeH = 31 * (1 - blinkAmount * 0.88);
-        if (currentState === 'listen') eyeH *= 1.12;
-        if (currentState === 'dig') eyeH *= 0.82;
-        eyeH = Math.max(4, eyeH);
+        // Живой светящийся кибер-глаз (как на 2 картинке + мимика моргания)
+        let eyeH = 14 * (1 - blinkAmount * 0.86);
+        if (currentState === 'listen') eyeH *= 1.15;
+        if (currentState === 'dig') eyeH *= 0.8;
+        eyeH = Math.max(2.5, eyeH);
 
-        const lookOffsetY = currentState === 'sniff' ? 4 : (currentState === 'listen' ? -2 : 0);
+        const lookY = currentState === 'sniff' ? 2.5 : (currentState === 'listen' ? -1.5 : 0);
 
         ctx.fillStyle = cyan;
         ctx.shadowColor = cyan;
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.ellipse(ex + 1, ey + lookY, 10.5, eyeH * 0.55, -0.1, 0, Math.PI * 2);
+        ctx.fill();
 
-        roundRectPath(leftEyeX - eyeW / 2, eyeCenterY - eyeH / 2 + lookOffsetY, eyeW, eyeH, 10.5, true);
-        ctx.fill();
-        roundRectPath(rightEyeX - eyeW / 2, eyeCenterY - eyeH / 2 + lookOffsetY, eyeW, eyeH, 10.5, true);
-        ctx.fill();
+        // Яркий зрачковый блик внутри
+        ctx.fillStyle = '#c8f8ff';
         ctx.shadowBlur = 0;
-
-        if (currentState === 'sniff') {
-          const scanGrad = ctx.createLinearGradient(vx + vw - 10, vy + vh, vx + vw + 38, vy + vh + 70);
-          scanGrad.addColorStop(0, 'rgba(45, 200, 255, 0.35)');
-          scanGrad.addColorStop(1, 'rgba(45, 200, 255, 0)');
-          ctx.fillStyle = scanGrad;
+        if (eyeH > 5) {
           ctx.beginPath();
-          ctx.moveTo(vx + vw - 16, vy + vh - 6);
-          ctx.lineTo(vx + vw + 46, vy + vh + 56);
-          ctx.lineTo(vx + vw - 12, vy + vh + 64);
-          ctx.closePath();
+          ctx.ellipse(ex + 3, ey + lookY - 1.5, 4, eyeH * 0.2, -0.1, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      if (currentState === 'bark' || currentState === 'howl') {
-        const voiceAmp = currentState === 'bark'
-          ? Math.max(0.2, Math.abs(Math.sin(now * 0.02)))
-          : 0.65 + 0.35 * Math.sin(now * 0.015);
-        ctx.fillStyle = '#5be4ff';
-        ctx.shadowColor = '#32d4ff';
-        ctx.shadowBlur = 10;
-        roundRectPath(eyeCenterX - 9, vy + vh - 12 - voiceAmp * 3, 18, 4 + voiceAmp * 6, 4);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-
-      const glassShine = ctx.createLinearGradient(vx, vy, vx, vy + 24);
-      glassShine.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
-      glassShine.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = glassShine;
-      roundRectPath(vx + 6, vy + 4, vw - 12, 22, 14);
-      ctx.fill();
-
-      ctx.fillStyle = '#19294d';
-      ctx.beginPath();
-      ctx.ellipse(vx + vw + 2, vy + vh * 0.56, 7.5, 5.5, 0.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#6fe6ff';
-      ctx.beginPath();
-      ctx.ellipse(vx + vw + 1, vy + vh * 0.54, 3, 1.5, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      drawEar(-38, -16, rig.earNearAngle, false);
+      // 6. БЛИЖНЕЕ УХО НА МАКУШКЕ (с лёгким смещением при наклоне головы)
+      drawCanineEar(-18, -32, rig.earNearAngle + rig.headTilt * 0.35, false);
 
       ctx.restore();
     }
@@ -1212,25 +1346,25 @@
       if (boneOpacity <= 0.01) return;
       ctx.save();
       ctx.globalAlpha = boneOpacity;
-      ctx.translate(78, -8);
-      ctx.rotate(-0.08 + Math.sin(now * 0.016) * 0.04);
+      ctx.translate(88, -7);
+      ctx.rotate(-0.06 + Math.sin(now * 0.016) * 0.04);
 
       ctx.shadowColor = '#38d8ff';
       ctx.shadowBlur = 16;
-      const boneGrad = ctx.createLinearGradient(-28, -10, 28, 10);
+      const boneGrad = ctx.createLinearGradient(-26, -10, 26, 10);
       boneGrad.addColorStop(0, '#ffffff');
       boneGrad.addColorStop(0.5, '#7deaff');
       boneGrad.addColorStop(1, '#32b8ff');
       ctx.fillStyle = boneGrad;
 
-      roundRectPath(-22, -5.5, 44, 11, 5, true);
+      roundRectPath(-20, -5, 40, 10, 5, true);
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(-22, -6, 7.5, 0, Math.PI * 2);
-      ctx.arc(-22, 6, 7.5, 0, Math.PI * 2);
-      ctx.arc(22, -6, 7.5, 0, Math.PI * 2);
-      ctx.arc(22, 6, 7.5, 0, Math.PI * 2);
+      ctx.arc(-20, -5.5, 7, 0, Math.PI * 2);
+      ctx.arc(-20, 5.5, 7, 0, Math.PI * 2);
+      ctx.arc(20, -5.5, 7, 0, Math.PI * 2);
+      ctx.arc(20, 5.5, 7, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
@@ -1243,15 +1377,17 @@
       ctx.translate(originX, originY);
       ctx.scale(scale, scale);
 
-      const shadowGrad = ctx.createRadialGradient(0, 6, 10, 0, 6, 130);
-      shadowGrad.addColorStop(0, 'rgba(45, 200, 255, 0.34)');
+      // Отражение / свечение под лапами на полу
+      const shadowGrad = ctx.createRadialGradient(4, 6, 10, 4, 6, 138);
+      shadowGrad.addColorStop(0, 'rgba(45, 200, 255, 0.32)');
       shadowGrad.addColorStop(0.55, 'rgba(60, 105, 255, 0.14)');
       shadowGrad.addColorStop(1, 'rgba(6, 10, 24, 0)');
       ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.ellipse(0, 6, 132, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(4, 6, 138, 22, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // Суставы туловища
       const cosP = Math.cos(rig.torsoPitch);
       const sinP = Math.sin(rig.torsoPitch);
       const attach = (ox, oy) => ({
@@ -1259,20 +1395,33 @@
         y: rig.torsoY + ox * sinP + oy * cosP
       });
 
-      const tailSocket = attach(-54, -8);
-      const hipFar = attach(-36, 10);
-      const hipNear = attach(-28, 18);
-      const shoulderFar = attach(34, 8);
-      const shoulderNear = attach(26, 18);
+      const tailSocket = attach(-52, -14);
+      const neckSocket = attach(40, -18);
+      const hipFar = attach(-36, 4);
+      const hipNear = attach(-30, 10);
+      const shoulderFar = attach(36, 4);
+      const shoulderNear = attach(28, 12);
 
-      drawTail(tailSocket.x, tailSocket.y, now);
-      drawRoboticLeg(hipFar.x, hipFar.y, rig.footBF.x, rig.footBF.y, 50, 48, 1, true);
-      drawRoboticLeg(shoulderFar.x, shoulderFar.y, rig.footFF.x, rig.footFF.y, 46, 46, -1, true);
+      // 1. Хвост
+      drawCanineTail(tailSocket.x, tailSocket.y, now);
+
+      // 2. Дальние лапы
+      drawCanineLeg(hipFar.x, hipFar.y, rig.footBF.x, rig.footBF.y, 56, 56, true, true);
+      drawCanineLeg(shoulderFar.x, shoulderFar.y, rig.footFF.x, rig.footFF.y, 54, 54, false, true);
+
+      // 3. Корпус и механическая шея
+      drawMechanicalNeck(neckSocket.x, neckSocket.y);
       drawTorso(now);
+
+      // 4. Кость (при грызении)
       drawCyberBone(now);
-      drawRoboticLeg(hipNear.x, hipNear.y, rig.footBN.x, rig.footBN.y, 52, 50, 1, false);
-      drawRoboticLeg(shoulderNear.x, shoulderNear.y, rig.footFN.x, rig.footFN.y, 46, 46, -1, false);
-      drawHead(now);
+
+      // 5. Ближние лапы
+      drawCanineLeg(hipNear.x, hipNear.y, rig.footBN.x, rig.footBN.y, 58, 58, true, false);
+      drawCanineLeg(shoulderNear.x, shoulderNear.y, rig.footFN.x, rig.footFN.y, 54, 54, false, false);
+
+      // 6. Голова кибер-собаки
+      drawCanineHead(now);
 
       ctx.restore();
     }
@@ -1341,7 +1490,7 @@
           p.y += p.vy;
           ctx.save();
           ctx.globalAlpha = p.life;
-          drawVisorHeart(p.x, p.y, p.size, p.color);
+          drawEyeHeart(p.x, p.y, p.size, p.color);
           ctx.restore();
         } else if (p.type === 'z') {
           p.x += p.vx;
