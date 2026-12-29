@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova — космическая собака</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>NOVA</h1>
+  <p class="hint">Выберите поведение или включите авторежим</p>
+
+  <!-- Состояния собаки -->
+  <input class="state" type="radio" name="mode" id="idle" checked>
+  <input class="state" type="radio" name="mode" id="cough">
+  <input class="state" type="radio" name="mode" id="walk">
+  <input class="state" type="radio" name="mode" id="run">
+  <input class="state" type="radio" name="mode" id="sit">
+  <input class="state" type="radio" name="mode" id="sleep">
+  <input class="state" type="radio" name="mode" id="jump">
+  <input class="state" type="radio" name="mode" id="flip">
+  <input class="state" type="radio" name="mode" id="bark">
+  <input class="state" type="radio" name="mode" id="sniff">
+  <input class="state" type="radio" name="mode" id="shake">
+  <input class="state" type="radio" name="mode" id="love">
+  <input class="state" type="radio" name="mode" id="eat">
+  <input class="state" type="radio" name="mode" id="dig">
+  <input class="state" type="radio" name="mode" id="howl">
+
+  <!-- Авторежим -->
+  <input class="state" type="checkbox" id="auto">
+
+  <div class="scene">
+    <svg viewBox="0 0 480 290" role="img"
+         aria-label="Светящаяся космическая собака Nova">
+      <defs>
+        <linearGradient id="fur" gradientUnits="userSpaceOnUse"
+                        x1="100" y1="70" x2="330" y2="240">
+          <stop stop-color="#ff8df4"/>
+          <stop offset=".5" stop-color="#7a5cff"/>
+          <stop offset="1" stop-color="#35d6ff"/>
+        </linearGradient>
+
+        <path id="s"
+              d="M0-10L3-3 10 0 3 3 0 10-3 3-10 0-3-3Z"/>
+      </defs>
+
+      <!-- Звёздное небо -->
+      <g class="sky" fill="#fff">
+        <circle cx="30" cy="40" r="1.5"/>
+        <circle cx="90" cy="20" r="2"/>
+        <circle cx="160" cy="50" r="1"/>
+        <circle cx="215" cy="18" r="1.6"/>
+        <circle cx="350" cy="30" r="2"/>
+        <circle cx="430" cy="60" r="1.4"/>
+        <circle cx="455" cy="170" r="2"/>
+        <circle cx="40" cy="130" r="1.5"/>
+        <circle cx="395" cy="205" r="1.2"/>
+        <circle cx="60" cy="205" r="1.8"/>
+      </g>
+
+      <!-- Луна для воя -->
+      <g class="moon">
+        <circle cx="410" cy="62" r="36" fill="#ffe66d" opacity=".08"/>
+        <circle cx="410" cy="62" r="23" fill="#fff3b0"/>
+        <circle cx="402" cy="54" r="5" fill="#d8c987" opacity=".45"/>
+        <circle cx="419" cy="69" r="4" fill="#d8c987" opacity=".35"/>
+        <circle cx="414" cy="48" r="3" fill="#d8c987" opacity=".3"/>
+      </g>
+
+      <path class="ground" d="M0 250H480"
+            stroke="#7df9ff" stroke-width="2"
+            stroke-dasharray="40 20" opacity=".6"/>
+
+      <ellipse class="shadow" cx="200" cy="250"
+               rx="105" ry="8" fill="#7df9ff" opacity=".3"/>
+
+      <g class="dog">
+        <g class="pose">
+
+          <!-- Дальняя задняя лапа -->
+          <path class="leg back b"
+                d="M150 165V237h12"
+                fill="none" stroke="#4e37b8" stroke-width="19"
+                stroke-linecap="round" stroke-linejoin="round"/>
+
+          <g class="torso">
+
+            <!-- Дальняя передняя лапа -->
+            <path class="leg front a"
+                  d="M222 165V237h12"
+                  fill="none" stroke="#4e37b8" stroke-width="18"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Хвост: базовой анимации здесь нет -->
+            <path class="tail"
+                  d="M117 147Q75 135 77 88"
+                  fill="none" stroke="#ff8df4" stroke-width="16"
+                  stroke-linecap="round"/>
+
+            <g class="body">
+              <path d="M105 157C105 112 165 122 205 118
+                       Q230 90 258 92L280 137
+                       Q270 194 220 192Q180 184 145 194
+                       Q105 194 105 157Z"
+                    fill="url(#fur)"/>
+
+              <path d="M135 150 160 138 185 158 212 145 230 165"
+                    fill="none" stroke="#fff" opacity=".45"/>
+
+              <g class="spark" fill="#fff">
+                <circle cx="135" cy="150" r="3"/>
+                <circle cx="160" cy="138" r="2"/>
+                <circle cx="185" cy="158" r="3.5"/>
+                <circle cx="212" cy="145" r="2"/>
+                <circle cx="230" cy="165" r="3"/>
+              </g>
+            </g>
+
+            <!-- Ближняя передняя лапа -->
+            <path class="leg front b"
+                  d="M242 165V237h12"
+                  fill="none" stroke="url(#fur)" stroke-width="20"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+
+            <g class="head">
+              <!-- Нижняя челюсть -->
+              <g class="jaw">
+                <path d="M288 120H324Q324 136 303 135Z"
+                      fill="#5a3fd0"/>
+                <path d="M302 124h17q2 18-7 18t-10-18"
+                      fill="#ff6fae"/>
+              </g>
+
+              <circle cx="275" cy="105" r="35" fill="url(#fur)"/>
+
+              <path d="M285 95Q335 94 336 111Q335 126 285 126Z"
+                    fill="#8c78ff"/>
+
+              <ellipse class="nose" cx="332" cy="104"
+                       rx="8" ry="6" fill="#101030"/>
+
+              <g class="eye">
+                <circle cx="289" cy="98" r="7" fill="#101030"/>
+                <circle cx="291" cy="95" r="2.5" fill="#fff"/>
+              </g>
+
+              <path class="closed" d="M281 98q8 7 16 0"
+                    fill="none" stroke="#101030" stroke-width="3"
+                    stroke-linecap="round"/>
+
+              <path class="ear"
+                    d="M255 78Q276 72 274 95Q270 137 250 137
+                       Q234 122 255 78Z"
+                    fill="#ff8df4"/>
+
+              <path d="M247 137Q263 148 280 138"
+                    fill="none" stroke="#7df9ff" stroke-width="7"
+                    stroke-linecap="round"/>
+
+              <use href="#s" x="266" y="151" fill="#ffe66d"/>
+
+              <!-- Звёзды при кашле -->
+              <g fill="#ffe66d">
+                <g transform="translate(330 124)">
+                  <use href="#s" class="fx star"
+                       style="--x:115px;--y:-65px;--d:.3s"/>
+                </g>
+                <g transform="translate(330 124)">
+                  <use href="#s" class="fx star" fill="#7df9ff"
+                       style="--x:130px;--y:-15px;--d:.36s"/>
+                </g>
+                <g transform="translate(330 124)">
+                  <use href="#s" class="fx star" fill="#ff8df4"
+                       style="--x:100px;--y:45px;--d:.42s"/>
+                </g>
+                <g transform="translate(330 124)">
+                  <use href="#s" class="fx star"
+                       style="--x:125px;--y:20px;--d:.65s"/>
+                </g>
+                <g transform="translate(330 124)">
+                  <use href="#s" class="fx star" fill="#fff"
+                       style="--x:75px;--y:-80px;--d:.7s"/>
+                </g>
+                <g transform="translate(330 124)">
+                  <use href="#s" class="fx star" fill="#7df9ff"
+                       style="--x:75px;--y:75px;--d:.75s"/>
+                </g>
+              </g>
+
+              <!-- Волны при лае -->
+              <g fill="none" stroke="#7df9ff" stroke-width="4"
+                 stroke-linecap="round">
+                <path class="fx wave" style="--d:.1s"
+                      d="M348 102q12 14 0 28"/>
+                <path class="fx wave" style="--d:.18s"
+                      d="M362 92q20 24 0 48"/>
+              </g>
+
+              <!-- Волны при вое -->
+              <g fill="none" stroke="#ffe66d" stroke-width="4"
+                 stroke-linecap="round">
+                <path class="fx howl-wave" style="--d:0s"
+                      d="M345 84q18-14 28-34"/>
+                <path class="fx howl-wave" style="--d:.5s"
+                      d="M354 92q26-20 40-46"/>
+              </g>
+            </g>
+          </g>
+
+          <!-- Ближняя задняя лапа -->
+          <path class="leg back a"
+                d="M132 165V237h12"
+                fill="none" stroke="url(#fur)" stroke-width="22"
+                stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Пыль при отряхивании -->
+          <g fill="#7df9ff">
+            <circle class="fx dust" cx="140" cy="125" r="4"
+                    style="--x:-55px;--y:-60px;--d:0s"/>
+            <circle class="fx dust" cx="180" cy="120" r="3"
+                    style="--x:-10px;--y:-85px;--d:.2s"/>
+            <circle class="fx dust" cx="220" cy="110" r="4"
+                    style="--x:35px;--y:-75px;--d:.4s"/>
+            <circle class="fx dust" cx="120" cy="165" r="3"
+                    style="--x:-75px;--y:10px;--d:.6s"/>
+          </g>
+
+          <!-- Частицы при копании -->
+          <g fill="#ff8df4">
+            <circle class="fx dig-particle" cx="245" cy="238" r="4"
+                    style="--x:45px;--y:-55px;--d:0s"/>
+            <circle class="fx dig-particle" cx="238" cy="240" r="3"
+                    style="--x:75px;--y:-25px;--d:.25s"/>
+            <circle class="fx dig-particle" cx="250" cy="242" r="5"
+                    style="--x:25px;--y:-80px;--d:.5s"/>
+            <circle class="fx dig-particle" cx="232" cy="238" r="3"
+                    style="--x:95px;--y:-65px;--d:.75s"/>
+          </g>
+
+          <!-- Косточка -->
+          <g transform="translate(356 207) rotate(-12)">
+            <g class="bone">
+              <path d="M-20 0H20" stroke="#fff4d6"
+                    stroke-width="10" stroke-linecap="round"/>
+              <g fill="#fff4d6">
+                <circle cx="-24" cy="-5" r="7"/>
+                <circle cx="-24" cy="5" r="7"/>
+                <circle cx="24" cy="-5" r="7"/>
+                <circle cx="24" cy="5" r="7"/>
+              </g>
+            </g>
+          </g>
+
+          <!-- Сон -->
+          <g fill="#fff" font-size="24" font-weight="700">
+            <text class="fx z" x="300" y="85" style="--d:0s">Z</text>
+            <text class="fx z" x="310" y="85" style="--d:1s">z</text>
+            <text class="fx z" x="295" y="85" style="--d:2s">z</text>
+          </g>
+
+          <!-- Сердечки -->
+          <g fill="#ff5fa2" font-size="28">
+            <text class="fx heart" x="250" y="65" style="--d:0s">♥</text>
+            <text class="fx heart" x="295" y="65" style="--d:.7s">♥</text>
+            <text class="fx heart" x="215" y="80" style="--d:1.3s">♥</text>
+          </g>
+
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <label for="idle">🐕 Покой</label>
+    <label for="cough">🌟 Кашель</label>
+    <label for="walk">🐾 Идти</label>
+    <label for="run">💨 Бежать</label>
+    <label for="sit">🪑 Сидеть</label>
+    <label for="eat">🦴 Косточка</label>
+    <label for="dig">🕳️ Копать</label>
+    <label for="howl">🌙 Выть</label>
+    <label for="bark">🔊 Лаять</label>
+    <label for="sniff">👃 Нюхать</label>
+    <label for="shake">✨ Отряхнуться</label>
+    <label for="love">💖 Любовь</label>
+    <label for="jump">🚀 Прыгать</label>
+    <label for="flip">🌀 Сальто</label>
+    <label for="sleep">💤 Спать</label>
+    <label for="auto">🔁 Авто: 6 сек</label>
+  </div>
+
+  <noscript>
+    <p class="hint">Ручные режимы работают, но для авторежима нужен JavaScript.</p>
+  </noscript>
+
+  <script>
+    (() => {
+      // Настройки авторежима
+      const AUTO_DELAY = 6000; // миллисекунд на одно поведение
+
+      const order = [
+        'idle', 'walk', 'sniff', 'eat', 'sit',
+        'love', 'cough', 'bark', 'howl', 'dig',
+        'run', 'jump', 'flip', 'shake', 'sleep'
+      ];
+
+      const auto = document.getElementById('auto');
+      const modes = document.querySelectorAll('input[name="mode"]');
+      const controls = document.querySelector('.controls');
+
+      let timer = null;
+      let index = 0;
+
+      function selectMode(id) {
+        document.getElementById(id).checked = true;
+      }
+
+      function stopAuto() {
+        auto.checked = false;
+        clearInterval(timer);
+        timer = null;
+      }
+
+      auto.addEventListener('change', () => {
+        clearInterval(timer);
+
+        if (!auto.checked) {
+          timer = null;
+          return;
+        }
+
+        // Не запускаем автоматическую анимацию при reduced motion
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          stopAuto();
+          return;
+        }
+
+        index = 0;
+        selectMode(order[index]);
+
+        timer = setInterval(() => {
+          index = (index + 1) % order.length;
+          selectMode(order[index]);
+        }, AUTO_DELAY);
+      });
+
+      // Ручной выбор останавливает авторежим
+      modes.forEach(mode => {
+        mode.addEventListener('change', () => {
+          if (auto.checked) stopAuto();
+        });
+      });
+
+      controls.addEventListener('click', event => {
+        const label = event.target.closest('label');
+
+        if (label && label.htmlFor !== 'auto' && auto.checked) {
+          stopAuto();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
