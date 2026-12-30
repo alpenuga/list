@@ -2,167 +2,229 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  :root {
-    --eye-color: #00f3ff;
-    --eye-glow: rgba(0, 243, 255, 0.6);
-  }
-
   body {
     background: #eef5fc;
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
     height: 100vh;
     margin: 0;
-    font-family: sans-serif;
+    overflow: hidden;
   }
 
-  /* Сцена и парение */
-  .robot-container {
+  /* КОНТЕЙНЕР НОВЫ */
+  .nova-pup {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    animation: float 3s ease-in-out infinite;
-  }
-
-  /* ГОЛОВА (Каплевидная) */
-  .head {
-    width: 140px;
+    width: 120px;
     height: 110px;
-    background: linear-gradient(145deg, #ffffff, #dbe4ed);
-    border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: inset -5px -5px 15px rgba(0,0,0,0.05),
-                0 10px 20px rgba(0,0,0,0.1);
-    z-index: 2;
-    transition: transform 0.3s ease;
+    cursor: pointer;
+    user-select: none;
   }
 
-  /* ВИЗОР (Черный экран) */
-  .screen {
-    width: 110px;
-    height: 75px;
-    background: #151821;
-    border-radius: 45%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-    box-shadow: inset 0 0 8px rgba(0,0,0,0.8);
+  /* ДЫХАНИЕ ВСЕЙ СОБАКИ */
+  .pup-body-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    animation: breathe 3s ease-in-out infinite;
+    transform-origin: bottom center;
   }
 
-  /* ГЛАЗА */
-  .eye {
-    width: 22px;
-    height: 35px;
-    background: var(--eye-color);
+  /* ГОЛОВА */
+  .pup-head {
+    position: absolute;
+    top: 10px;
+    left: 20px;
+    width: 65px;
+    height: 55px;
+    background: linear-gradient(145deg, #ffffff, #d5e0ea);
+    border-radius: 50% 50% 45% 45%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    z-index: 3;
+    transition: transform 0.3s;
+  }
+
+  /* МОРДОЧКА */
+  .pup-snout {
+    position: absolute;
+    bottom: 5px;
+    left: 17px;
+    width: 30px;
+    height: 22px;
+    background: #ffffff;
     border-radius: 50%;
-    box-shadow: 0 0 15px var(--eye-glow);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   }
 
-  /* ТЕЛО (Каплевидное, сужается к низу) */
-  .body {
-    width: 90px;
-    height: 100px;
-    background: linear-gradient(145deg, #ffffff, #cbd7e3);
-    margin-top: -15px;
-    border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
-    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.08),
-                0 15px 25px rgba(0,0,0,0.1);
+  /* НОСИК */
+  .pup-nose {
+    position: absolute;
+    top: 3px;
+    left: 10px;
+    width: 10px;
+    height: 7px;
+    background: #2a2e3d;
+    border-radius: 4px 4px 6px 6px;
+  }
+
+  /* НЕОНОВЫЕ ГЛАЗА */
+  .pup-eye {
+    position: absolute;
+    top: 18px;
+    width: 12px;
+    height: 15px;
+    background: #00f3ff;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #00f3ff;
+    transition: all 0.2s;
+    animation: blink 4s infinite;
+  }
+  .pup-eye.left { left: 14px; }
+  .pup-eye.right { right: 14px; }
+
+  /* УШИ (Мягко покачиваются) */
+  .pup-ear {
+    position: absolute;
+    top: 8px;
+    width: 22px;
+    height: 40px;
+    background: linear-gradient(to bottom, #dbe4ee, #b8c7d6);
+    border-radius: 50% 50% 40% 40%;
+    z-index: 2;
+    transform-origin: top center;
+  }
+  .pup-ear.left {
+    left: 8px;
+    transform: rotate(20deg);
+    animation: twitchLeft 5s infinite;
+  }
+  .pup-ear.right {
+    left: 72px;
+    transform: rotate(-20deg);
+    animation: twitchRight 6s infinite;
+  }
+
+  /* ТЕЛО (Сидящая поза) */
+  .pup-torso {
+    position: absolute;
+    bottom: 12px;
+    left: 32px;
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(145deg, #ffffff, #c2d1e0);
+    border-radius: 40% 40% 50% 50%;
+    z-index: 2;
+  }
+
+  /* ХВОСТИК */
+  .pup-tail {
+    position: absolute;
+    bottom: 25px;
+    right: 25px;
+    width: 12px;
+    height: 25px;
+    background: #ffffff;
+    border-radius: 50%;
+    transform-origin: bottom center;
+    transform: rotate(45deg);
+    animation: wag 1.2s ease-in-out infinite alternate;
     z-index: 1;
   }
 
-  /* ТЕНЬ ПОД РОБОТОМ */
-  .shadow {
-    width: 100px;
-    height: 15px;
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: 50%;
-    margin-top: 30px;
-    filter: blur(4px);
-    animation: shadowPulse 3s ease-in-out infinite;
+  /* ЛАПКИ */
+  .pup-paw {
+    position: absolute;
+    bottom: 8px;
+    width: 18px;
+    height: 14px;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    z-index: 3;
+  }
+  .pup-paw.left { left: 32px; }
+  .pup-paw.right { left: 62px; }
+
+  /* --- АНИМАЦИИ ЖИЗНИ --- */
+  
+  /* Дыхание */
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02, 0.98); }
   }
 
-  /* --- АНИМАЦИИ --- */
-  @keyframes float {
+  /* Виляние хвостом */
+  @keyframes wag {
+    0% { transform: rotate(20deg); }
+    100% { transform: rotate(60deg); }
+  }
+
+  /* Моргание */
+  @keyframes blink {
+    0%, 48%, 52%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(0.1); }
+  }
+
+  /* Подергивание ушек */
+  @keyframes twitchLeft {
+    0%, 90%, 100% { transform: rotate(20deg); }
+    93% { transform: rotate(32deg); }
+    96% { transform: rotate(15deg); }
+  }
+  @keyframes twitchRight {
+    0%, 85%, 100% { transform: rotate(-20deg); }
+    88% { transform: rotate(-35deg); }
+  }
+
+  /* Клик по собаке (радость) */
+  .nova-pup.excited .pup-tail {
+    animation: fastWag 0.2s infinite alternate !important;
+  }
+  .nova-pup.excited .pup-body-wrapper {
+    animation: jump 0.4s ease-out 2;
+  }
+
+  @keyframes fastWag {
+    0% { transform: rotate(10deg); }
+    100% { transform: rotate(70deg); }
+  }
+
+  @keyframes jump {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-20px); }
+    50% { transform: translateY(-15px); }
   }
-
-  @keyframes shadowPulse {
-    0%, 100% { transform: scale(1); opacity: 0.15; }
-    50% { transform: scale(0.7); opacity: 0.05; }
-  }
-
-  /* --- ЭМОЦИИ (Переключаются через классы) --- */
-
-  /* Счастье (Правильный ответ) */
-  .robot-container.happy .eye {
-    height: 15px;
-    border-radius: 50px 50px 0 0;
-    --eye-color: #00ff88;
-    --eye-glow: rgba(0, 255, 136, 0.7);
-    transform: translateY(-5px);
-  }
-
-  /* Размышление ИИ (Thinking) */
-  .robot-container.thinking .eye {
-    height: 10px;
-    width: 28px;
-    --eye-color: #ffb700;
-    --eye-glow: rgba(255, 183, 0, 0.7);
-  }
-  .robot-container.thinking .head {
-    transform: rotate(10deg);
-  }
-
-  /* Ошибка / Грусть */
-  .robot-container.sad .eye {
-    height: 25px;
-    transform: rotate(15deg);
-    --eye-color: #ff6b6b;
-    --eye-glow: rgba(255, 107, 107, 0.6);
-  }
-  .robot-container.sad .eye.right {
-    transform: rotate(-15deg);
-  }
-
-  /* Кнопки для теста */
-  .controls { margin-top: 40px; display: flex; gap: 10px; }
-  button { padding: 10px 15px; cursor: pointer; border-radius: 8px; border: 1px solid #ccc; background: white; font-weight: bold;}
 </style>
 </head>
 <body>
 
-<div class="robot-container" id="robot">
-  <div class="head">
-    <div class="screen">
-      <div class="eye left"></div>
-      <div class="eye right"></div>
+<!-- Нажмите на Нову пальцем или мышкой! -->
+<div class="nova-pup" id="nova" onclick="petNova()">
+  <div class="pup-ear left"></div>
+  <div class="pup-ear right"></div>
+  
+  <div class="pup-body-wrapper">
+    <div class="pup-head">
+      <div class="pup-eye left"></div>
+      <div class="pup-eye right"></div>
+      <div class="pup-snout">
+        <div class="pup-nose"></div>
+      </div>
     </div>
+    <div class="pup-torso"></div>
+    <div class="pup-paw left"></div>
+    <div class="pup-paw right"></div>
+    <div class="pup-tail"></div>
   </div>
-  <div class="body"></div>
-  <div class="shadow"></div>
-</div>
-
-<!-- Панель для проверки логики ИИ -->
-<div class="controls">
-  <button onclick="setEmotion('normal')">Ожидание</button>
-  <button onclick="setEmotion('thinking')">ИИ Думает...</button>
-  <button onclick="setEmotion('happy')">Верно! (Успех)</button>
-  <button onclick="setEmotion('sad')">Ошибка</button>
 </div>
 
 <script>
-  function setEmotion(emotion) {
-    const robot = document.getElementById('robot');
-    robot.className = 'robot-container ' + (emotion === 'normal' ? '' : emotion);
+  function petNova() {
+    const nova = document.getElementById('nova');
+    nova.classList.add('excited');
+    setTimeout(() => {
+      nova.classList.remove('excited');
+    }, 1200);
   }
 </script>
 
